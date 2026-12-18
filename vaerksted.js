@@ -4,8 +4,6 @@
    tæt på dig (OpenStreetMap via Geoapify). Kortdata siger sjældent, hvilke mærker et værksted tager,
    så steder, hvis navn eller mærke nævner dit mærke, vises øverst – og der er en søgning i Apple Kort
    og Google Maps med mærket, som kender langt flere forretninger. */
-const MC_MAERKER = ["Aprilia", "Benelli", "BMW", "CFMoto", "Ducati", "Harley-Davidson", "Honda", "Husqvarna", "Indian", "Kawasaki",
-  "KTM", "Moto Guzzi", "MV Agusta", "Piaggio", "Royal Enfield", "Suzuki", "Triumph", "Vespa", "Yamaha"];
 let vaerkSteder = null, vaerkHenter = false, vaerkFejl = "", vaerkPos = null;
 
 function vaerkstedHTML() {
@@ -53,26 +51,7 @@ function vaerkBind() {
   const f = $("#vaerkFind"); if (f) f.onclick = findVaerksteder;
 }
 
-function vaelgMaerke() {
-  openSheet(`
-    <h2>Din motorcykel</h2>
-    <form id="mf">
-      <label class="field">Mærke<select name="maerke"><option value="">– Vælg –</option>${MC_MAERKER.map((x) => `<option ${x === DB.bike.maerke ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-      <label class="field">Model (valgfri)<input name="model" placeholder="Fx Africa Twin" value="${esc(DB.bike.model || "")}" autocomplete="off"></label>
-      <button class="btn block">Gem</button>
-    </form>`, (s) => {
-    $("#mf", s).onsubmit = (ev) => {
-      ev.preventDefault();
-      const d = formData(ev.target);
-      const foer = DB.bike.maerke;
-      DB.bike.maerke = d.maerke; DB.bike.model = d.model.trim().slice(0, 60);
-      if (!DB.bike.navn && d.maerke) DB.bike.navn = (d.maerke + " " + DB.bike.model).trim();
-      save(); closeSheet();
-      if (foer !== d.maerke) vaerkSteder = null; // nyt mærke: søg igen
-      renderService();
-    };
-  });
-}
+function vaelgMaerke() { retKm(); } // samme ark som "Vælg mærke, model og km"
 
 async function findVaerksteder() {
   const m = DB.bike.maerke; if (!m || vaerkHenter) return;

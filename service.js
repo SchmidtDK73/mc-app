@@ -91,7 +91,7 @@ function renderService() {
           <div class="muted" style="font-size:13px">${DB.bike.kmDato ? `Aflæst ${fmtKm(DB.bike.km)} den ${fmtDate(DB.bike.kmDato)}${fraTure ? ` + ${fmtKm(fraTure)} fra dagbogen` : ""}` : "Tast km-tælleren, så holder dagbogen den ajour."}${t ? ` · ${String(t).replace(".", ",")} køretimer med GPS` : ""}</div>
         </div>
       </div>
-      <button class="btn secondary block" id="kmBtn" style="margin-top:10px">Ret km-tæller og navn</button>
+      <button class="btn secondary block" id="kmBtn" style="margin-top:10px">Vælg mærke, model og km</button>
     </div>
     <div class="section-title">Påmindelser</div>
     <div class="card">
@@ -123,22 +123,54 @@ function renderService() {
   view.querySelectorAll("[data-entry]").forEach((b) => (b.onclick = () => retService(DB.log.find((e) => e.id === b.dataset.entry))));
 }
 
+// Mærke og model: vælg fra listen (data/mcmodeller.js) eller skriv selv. Gamle data med kun et navn
+// (fx "Honda CBR 1100") deles op i mærke og model første gang, arket åbnes.
+function mcMaerkeOgModel() {
+  const b = DB.bike, maerker = Object.keys(window.MC_MODELLER || {});
+  if (b.maerke) return { maerke: b.maerke, model: b.model || "" };
+  const navn = (b.navn || "").trim(), m = maerker.find((x) => navn.toLowerCase().startsWith(x.toLowerCase()));
+  return m ? { maerke: m, model: navn.slice(m.length).trim() } : { maerke: navn ? "__andet" : "", model: navn };
+}
+
 function retKm() {
+  const maerker = Object.keys(window.MC_MODELLER || {});
+  const nu = mcMaerkeOgModel();
+  const andet = nu.maerke && !maerker.includes(nu.maerke);
   openSheet(`
-    <h2>Km-tæller</h2>
+    <h2>Din motorcykel</h2>
     <form id="f">
-      <label class="field">Navn / model<input name="navn" placeholder="Fx Honda Africa Twin" value="${esc(DB.bike.navn)}"></label>
-      <label class="field">Km-tæller i dag<input name="km" type="text" inputmode="numeric" pattern="[0-9 .]*" autocomplete="off" value="${kmNu() || ""}" required></label>
+      <label class="field">Mærke<select name="maerke">
+        <option value="">– Vælg mærke –</option>
+        ${maerker.map((x) => `<option ${x === nu.maerke ? "selected" : ""}>${esc(x)}</option>`).join("")}
+        <option value="__andet" ${andet ? "selected" : ""}>Andet mærke…</option>
+      </select></label>
+      <label class="field" id="andetFelt"${andet ? "" : " hidden"}>Hvilket mærke?<input name="andet" value="${andet && nu.maerke !== "__andet" ? esc(nu.maerke) : ""}" autocomplete="off" placeholder="Fx Buell"></label>
+      <label class="field">Model<input name="model" list="modelListe" value="${esc(nu.model)}" autocomplete="off" placeholder="Vælg eller skriv modellen"></label>
+      <datalist id="modelListe"></datalist>
+      <label class="field">Km-tæller i dag<input name="km" type="text" inputmode="numeric" pattern="[0-9 .]*" autocomplete="off" value="${kmNu() || ""}"></label>
       <p class="muted" style="margin-top:0">Fremover lægges km fra dine ture i dagbogen oven i, så tælleren holder sig selv ajour.</p>
       <button class="btn block">Gem</button>
     </form>`, (s) => {
-    $("#f", s).onsubmit = (ev) => {
+    const f = $("#f", s);
+    const visModeller = () => {
+      const liste = (window.MC_MODELLER || {})[f.maerke.value] || [];
+      $("#modelListe", s).innerHTML = liste.map((x) => `<option value="${esc(x)}">`).join("");
+      $("#andetFelt", s).hidden = f.maerke.value !== "__andet";
+    };
+    f.maerke.onchange = () => { f.model.value = ""; visModeller(); };
+    visModeller();
+    f.onsubmit = (ev) => {
       ev.preventDefault();
-      const d = formData(ev.target);
-      DB.bike.navn = d.navn.trim();
-      DB.bike.km = Number(String(d.km).replace(/[ .]/g, "")) || 0;
-      DB.bike.kmDato = today();
-      save(); closeSheet(); renderService(); toast("Km-tæller gemt");
+      const d = formData(f);
+      const maerke = d.maerke === "__andet" ? d.andet.trim().slice(0, 40) : d.maerke;
+      const model = d.model.trim().slice(0, 60);
+      const skift = maerke !== DB.bike.maerke;
+      DB.bike.maerke = maerke; DB.bike.model = model;
+      DB.bike.navn = [maerke, model].filter(Boolean).join(" ");
+      const km = Number(String(d.km).replace(/[ .]/g, ""));
+      if (d.km.trim() && km !== kmNu()) { DB.bike.km = km || 0; DB.bike.kmDato = today(); }
+      if (skift && typeof vaerkSteder !== "undefined") vaerkSteder = null; // nyt mærke: søg værksteder igen
+      save(); closeSheet(); renderService(); toast("Motorcyklen er gemt");
     };
   });
 }
