@@ -89,6 +89,25 @@ function bedsteTidsrum(hours) {
   return `${from}–${to}`;
 }
 
+// Tørre og våde perioder i køretiden, fx "Tørt kl. 10–15 · Regn fra kl. 16"
+function erToer(h) { return h.precip <= 0.1 && h.prob < 40 && h.snow === 0 && !(h.code >= 51 && h.code <= 99); }
+function toerrePerioder(hours) {
+  const p = [];
+  hours.forEach((h) => {
+    const t = erToer(h), kl = Number(h.time.slice(11, 13));
+    if (p.length && p[p.length - 1].toer === t) p[p.length - 1].til = kl + 1;
+    else p.push({ toer: t, fra: kl, til: kl + 1 });
+  });
+  return p;
+}
+function toerreTekst(hours, label) {
+  const p = toerrePerioder(hours);
+  if (!p.length) return "";
+  if (p.length === 1) return p[0].toer ? `Tørt hele dagen ${label}` : `Risiko for regn hele dagen ${label}`;
+  const kl = (n) => String(n).padStart(2, "0");
+  return p.map((x, i) => (x.toer ? "Tørt" : "Regn") + (i === p.length - 1 ? ` fra kl. ${kl(x.fra)}` : i === 0 ? ` til kl. ${kl(x.til)}` : ` kl. ${kl(x.fra)}–${kl(x.til)}`)).join(" · ");
+}
+
 async function hentPrognose(lat, lon) {
   const p = new URLSearchParams({
     latitude: lat.toFixed(2), longitude: lon.toFixed(2),
@@ -185,7 +204,11 @@ async function renderVejr(forceRefresh) {
     ${a.res.grunde.length ? `<div class="card">
       <ul class="stops">${a.res.grunde.map((g) => `<li class="row"><span class="status ${SVAR[g.niv].cls}"></span><span class="grow">${esc(g.tekst)}</span></li>`).join("")}</ul>
     </div>` : `<div class="card">Tørt, mildt og ikke for meget vind i køretiden.</div>`}
-    ${a.bedst && a.res.niv !== "ja" && a.vindue.some((h) => h.level !== "ja") ? `<div class="card"><b>Bedste tidsrum ${a.label}:</b> kl. ${a.bedst}</div>` : ""}
+    <div class="card toerre">
+      <div class="toerre-bar">${toerrePerioder(a.vindue).map((x) => `<span class="${x.toer ? "toer" : "vaad"}" style="flex:${x.til - x.fra}">${x.til - x.fra >= 2 ? String(x.fra).padStart(2, "0") : ""}</span>`).join("")}</div>
+      <div><b>${esc(toerreTekst(a.vindue, a.label))}</b></div>
+      ${a.bedst && a.res.niv !== "ja" && a.vindue.some((h) => h.level !== "ja") ? `<div class="muted">Bedste tidsrum at køre ${a.label}: kl. ${a.bedst}</div>` : ""}
+    </div>
     <div class="card">
       <div class="kv">
         <div>Temperatur</div><div>${f(a.res.tMin)} til ${f(a.res.tMax)} °C</div>
@@ -250,4 +273,86 @@ function brugPosition() {
     () => toast("Kunne ikke finde din position – vælg en by"),
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
   );
+}
+
+/* ---------- Vejret på turen ----------
+   Prognosen hentes for 4–5 punkter langs ruten (ét opslag hos Open-Meteo). Ud fra afgangstid og rutens
+   køretid regnes ud, hvornår man er ved hvert punkt, og vejret for netop den time vises. */
+const ruteVejrCache = {};
+
+function rutePunkter(line) {
+  const total = linjeKm(line) || 1, rund = hav(line[0], line[line.length - 1]) < 1;
+  const andele = rund ? [0, 0.25, 0.5, 0.75] : [0, 0.25, 0.5, 0.75, 1];
+  const ud = [];
+  let km = 0, j = 0;
+  for (let i = 0; i < line.length && j < andele.length; i++) {
+    if (i) km += hav(line[i - 1], line[i]);
+    while (j < andele.length && km >= andele[j] * total - 1e-9) { ud.push({ pos: line[i], andel: andele[j] }); j++; }
+  }
+  while (j < andele.length) ud.push({ pos: line[line.length - 1], andel: andele[j++] });
+  return ud;
+}
+
+function afgangsValg() {
+  const nu = new Date(), ud = [];
+  const t = new Date(nu); t.setMinutes(0, 0, 0); t.setHours(t.getHours() + 1);
+  for (let n = 0; n < 30; n++, t.setHours(t.getHours() + 1)) {
+    const h = t.getHours(); if (h < 6 || h > 21) continue;
+    const dag = t.toDateString() === nu.toDateString() ? "I dag" : "I morgen";
+    ud.push({ ts: t.getTime(), tekst: `${dag} kl. ${String(h).padStart(2, "0")}` });
+  }
+  return ud;
+}
+
+async function initRuteVejr(r) {
+  const boks = $("#rutevejr"); if (!boks || !r.line || r.line.length < 2) return;
+  const valg = afgangsValg();
+  if (!valg.length) { boks.innerHTML = `<div class="muted">Ingen afgangstider i prognosen.</div>`; return; }
+  let afgang = valg[0].ts;
+  boks.innerHTML = `
+    <label class="field" style="margin-bottom:8px">Afgang
+      <select id="afgang">${valg.map((v) => `<option value="${v.ts}">${v.tekst}</option>`).join("")}</select>
+    </label>
+    <div id="rutevejrTal"><div class="muted">Henter vejret langs ruten…</div></div>`;
+  const punkter = rutePunkter(r.line);
+  let data = ruteVejrCache[r.id];
+  if (!data || Date.now() - data.hentet > 30 * 60 * 1000) {
+    if (!navigator.onLine) { $("#rutevejrTal").innerHTML = `<div class="muted">Vejret langs ruten kræver net.</div>`; return; }
+    try {
+      const p = new URLSearchParams({
+        latitude: punkter.map((x) => x.pos[0].toFixed(2)).join(","), longitude: punkter.map((x) => x.pos[1].toFixed(2)).join(","),
+        hourly: "temperature_2m,precipitation_probability,precipitation,snowfall,weather_code,wind_speed_10m,wind_gusts_10m",
+        wind_speed_unit: "ms", timezone: "Europe/Copenhagen", forecast_hours: "48"
+      });
+      const res = await fetch("https://api.open-meteo.com/v1/forecast?" + p);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const j = await res.json();
+      data = ruteVejrCache[r.id] = { hentet: Date.now(), liste: Array.isArray(j) ? j : [j] };
+    } catch { const t = $("#rutevejrTal"); if (t) t.innerHTML = `<div class="muted">Kunne ikke hente vejret langs ruten.</div>`; return; }
+  }
+  const vis = () => {
+    const tal = $("#rutevejrTal"); if (!tal) return;
+    const rKm = r.km || linjeKm(r.line), rMin = r.min || rKm * 1.3;
+    const rows = punkter.map((pt, i) => {
+      const H = data.liste[i] && data.liste[i].hourly; if (!H) return null;
+      const ved = new Date(afgang + pt.andel * rMin * 60000);
+      const noegle = ved.toLocaleString("sv-SE", { timeZone: "Europe/Copenhagen" }).replace(" ", "T").slice(0, 13);
+      const k = H.time.findIndex((t) => t.slice(0, 13) === noegle); if (k < 0) return null;
+      const h = { time: H.time[k], temp: H.temperature_2m[k], prob: H.precipitation_probability[k] ?? 0, precip: H.precipitation[k] ?? 0, snow: H.snowfall[k] ?? 0, code: H.weather_code[k], wind: H.wind_speed_10m[k], gust: H.wind_gusts_10m[k] };
+      h.level = hourLevel(h);
+      const navn = pt.andel === 0 ? "Start" : pt.andel === 1 ? "Slut" : `Km ${Math.round(pt.andel * rKm)}`;
+      return { navn, kl: ved.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" }), h };
+    }).filter(Boolean);
+    if (!rows.length) { tal.innerHTML = `<div class="muted">Afgangen ligger uden for prognosen.</div>`; return; }
+    const v = rows.reduce((m, x) => (NIV[x.h.level] > NIV[m] ? x.h.level : m), "ja");
+    const s = SVAR[v];
+    tal.innerHTML = `
+      <div class="rutevejr-dom ${s.cls}"><b>${v === "ja" ? "Fint vejr hele turen" : v === "maaske" ? "Kan køres, men vær forberedt" : "Dårligt vejr undervejs"}</b></div>
+      <ul class="stops">${rows.map((x) => `<li class="row"><span class="status ${SVAR[x.h.level].cls}"></span>
+        <span class="grow"><b>${x.navn}</b> <span class="muted">kl. ${x.kl}</span></span>
+        <span>${wxIcon(x.h.code)} ${Math.round(x.h.temp)}° · 💧${x.h.prob}% · 💨${Math.round(x.h.wind)}</span></li>`).join("")}</ul>
+      <div class="muted" style="font-size:12px;margin-top:6px">Tidspunkt ved hvert punkt er beregnet ud fra rutens køretid uden stop. Vind i m/s. Vejrdata fra Open-Meteo.</div>`;
+  };
+  $("#afgang").onchange = (e) => { afgang = Number(e.target.value); vis(); };
+  vis();
 }

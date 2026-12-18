@@ -481,3 +481,63 @@ function sletEgenRute(id) {
   DB.mineRuter = (DB.mineRuter || []).filter((x) => x.id !== id);
   save();
 }
+
+/* ---------- Del en rute med et link ----------
+   Faste ruter deles som #rute/<id>. Egne ruter pakkes ind i linket (#delt/...): navn, længde og forløbet
+   som en komprimeret linje (Google polyline-format). Alt står efter "#", så det sendes aldrig til en server –
+   modtageren åbner ruten direkte i appen og kan gemme den. */
+function pakPolyline(line) {
+  let ud = "", pLat = 0, pLon = 0;
+  const tal = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+  for (const [la, lo] of line) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); ud += tal(a - pLat) + tal(b - pLon); pLat = a; pLon = b; }
+  return ud;
+}
+function udpakPolyline(s) {
+  const pts = []; let i = 0, la = 0, lo = 0;
+  const tal = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i <= s.length); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < s.length) { la += tal(); lo += tal(); pts.push([la / 1e5, lo / 1e5]); }
+  return pts;
+}
+const b64url = (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fraB64url = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
+
+function delLink(r) {
+  const base = location.origin + location.pathname;
+  if (!r.egen) return base + "#rute/" + r.id;
+  const d = { v: 1, n: r.navn, k: r.km, m: r.min, s: r.start, e: r.slut, b: r.beskrivelse, st: r.stats || null, p: pakPolyline(forenkl(r.line, 0.00015)) };
+  return base + "#delt/" + b64url(JSON.stringify(d));
+}
+
+async function delRute(r) {
+  if (r.egen && r.start === "Min position" && !confirm("Ruten starter ved din position. Den, du deler med, kan se hvor ruten starter. Del alligevel?")) return;
+  const url = delLink(r), tekst = `${r.navn} (${r.km} km) – åbn ruten i MC-appen:`;
+  try {
+    if (navigator.share) { await navigator.share({ title: r.navn, text: tekst, url }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("Linket er kopieret"); }
+  catch { prompt("Kopiér linket:", url); }
+}
+
+function deltRute(data) {
+  try {
+    const d = JSON.parse(fraB64url(data));
+    const line = udpakPolyline(d.p);
+    if (!d || line.length < 2) throw new Error("tom");
+    let h = 0; for (let i = 0; i < data.length; i++) h = (h * 31 + data.charCodeAt(i)) >>> 0;
+    return {
+      id: "delt-" + h.toString(36), egen: true, delt: true, navn: String(d.n || "Delt rute").slice(0, 120),
+      km: Number(d.k) || Math.round(linjeKm(line)), min: Number(d.m) || Math.round(linjeKm(line) * 1.3),
+      start: String(d.s || ""), slut: String(d.e || ""), region: "", vejtype: [], stop: [], kilder: [],
+      beskrivelse: String(d.b || "Rute delt af en ven."), stats: d.st && typeof d.st === "object" ? d.st : null,
+      line, oprettet: today()
+    };
+  } catch { return null; }
+}
+
+function visDeltRute(data) {
+  const r = deltRute(data);
+  if (!r) { toast("Linket til ruten kunne ikke læses"); location.replace("#ruter"); return; }
+  const gemt = (DB.mineRuter || []).find((x) => x.id === r.id);
+  if (!gemt) sidstePlan = r;
+  renderRute(r.id);
+}

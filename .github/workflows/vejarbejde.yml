@@ -1,0 +1,27 @@
+# Henter vejarbejder og spærringer fra Vejdirektoratet (Trafikinfo.dk) fire gange om dagen og udgiver hvis ændret
+name: Opdater vejarbejde
+on:
+  schedule:
+    - cron: "15 4,9,13,17 * * *"   # ca. kl. 5, 10, 14 og 18 dansk vintertid
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  vejarbejde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hent vejarbejde fra Vejdirektoratet
+        run: python3 tools/hent_vejarbejde.py data/vejarbejde.json
+      - name: Gem og udgiv hvis ændret
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet data/vejarbejde.json; then echo "Ingen ændringer"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Opdater vejarbejde" data/vejarbejde.json
+          git pull --rebase -q && git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

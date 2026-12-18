@@ -435,3 +435,19 @@ label.field input:focus, label.field select:focus, label.field textarea:focus { 
 .filterbar + .section-title { margin-top: 14px; }
 .sheet { background: color-mix(in srgb, var(--card) 96%, transparent); }
 .sheet .card { background: var(--bg); }
+
+/* ---------- Tørre perioder og vejret på turen ---------- */
+.toerre-bar { display: flex; height: 22px; border-radius: 8px; overflow: hidden; margin-bottom: 8px; gap: 2px; }
+.toerre-bar span { display: flex; align-items: center; padding-left: 5px; font-size: 11px; font-weight: 700; color: #fff; min-width: 0; }
+.toerre-bar .toer { background: var(--ok); }
+.toerre-bar .vaad { background: #4dabf7; }
+.rutevejr-dom { border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; color: #fff; }
+.rutevejr-dom.ok { background: var(--ok); }
+.rutevejr-dom.soon { background: var(--warn); color: #000; }
+.rutevejr-dom.due { background: var(--bad); }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 8px; }
+.grid3 .field input { min-width: 0; }
+.vejarbejde-ikon { font-size: 20px; line-height: 26px; text-align: center; background: #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.arr-dato { width: 52px; flex: none; text-align: center; background: var(--grad); color: #fff; border-radius: 14px; padding: 6px 0; margin-right: 4px; }
+.arr-dato b { display: block; font-size: 22px; line-height: 1.1; }
+.arr-dato span { font-size: 12px; text-transform: uppercase; }

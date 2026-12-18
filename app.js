@@ -199,6 +199,8 @@ async function renderRuter() {
   view.innerHTML = `
     <div id="map" class="map"></div>
     <div class="btn-row"><a class="btn block" href="#ny-rute">＋ Lav min egen rute</a></div>
+    ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<a class="card linkcard arr-teaser" href="#arrangementer">
+      <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>Træf og messer</b><div class="muted">Næste: ${esc(a.navn)}, ${esc(datoTekst(a))}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
     ${mine.length ? `<div class="section-title">Mine ruter</div>
     ${mine.map((r) => `
       <a class="card linkcard" href="#rute/${r.id}">
@@ -245,11 +247,11 @@ async function renderRute(id) {
   await loadGeometry();
   const r = findRoute(id);
   if (!r) { location.hash = "#ruter"; return; }
-  setHeader(r.egen ? "Min rute" : r.navn, true);
+  setHeader(r.egen ? (r.delt ? "Delt rute" : "Min rute") : r.navn, true);
   const gemt = r.egen && (DB.mineRuter || []).some((x) => x.id === r.id);
   view.innerHTML = `
     <div id="map" class="map small"></div>
-    ${r.egen ? `<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b></div>` : ""}
+    ${r.egen ? `<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b>${r.delt && !gemt ? `<div class="muted">Delt med dig. Tryk "Gem rute" for at beholde den.</div>` : ""}</div>` : ""}
     <div class="card">
       <div class="kv">
         <div>Længde</div><div>${r.km} km</div>
@@ -265,6 +267,10 @@ async function renderRute(id) {
       </div>
       <div style="margin-top:6px">${r.vejtype.map((v) => `<span class="tag">${VEJTYPER[v]}</span>`).join("")}</div>
     </div>
+    <div class="section-title">Vejret på turen</div>
+    <div class="card" id="rutevejr"></div>
+    <div class="section-title">Vejarbejde</div>
+    <div class="card" id="vejarbejde"><div class="muted">Henter vejarbejder…</div></div>
     <div class="section-title">Benzin</div>
     <div class="card" id="benzin"></div>
     <div class="btn-row">
@@ -275,7 +281,10 @@ async function renderRute(id) {
       ${gemt ? `<button class="btn danger" id="delRouteBtn">Slet rute</button>` : `<button class="btn" id="saveRouteBtn">Gem rute</button>`}
       <a class="btn secondary" href="#ny-rute">Lav en ny</a>
     </div>` : ""}
-    <div class="btn-row"><button class="btn secondary" id="gpxEksportBtn">⬇︎ Eksportér GPX-fil</button></div>
+    <div class="btn-row">
+      <button class="btn secondary" id="delLinkBtn">🔗 Del ruten</button>
+      <button class="btn secondary" id="gpxEksportBtn">⬇︎ GPX-fil</button>
+    </div>
     ${window.mcNative ? "" : `<div class="center-link"><a href="#" id="beelineHelp">Hvorfor står Beeline ikke i delingsarket?</a></div>`}
     <div class="btn-row">
       <button class="btn" id="optagBtn">▶︎ Kør turen med GPS</button>
@@ -295,6 +304,7 @@ async function renderRute(id) {
   $("#gpxBtn").addEventListener("click", () => (window.mcNative ? downloadGpx(r) : beelineHjaelp(r)));
   // Samme fil – på iPhone åbner delingsarket, hvor "Gem i Filer" eller en anden GPS-app kan vælges
   $("#gpxEksportBtn").addEventListener("click", () => downloadGpx(r));
+  $("#delLinkBtn").addEventListener("click", () => delRute(r));
   if ($("#beelineHelp")) $("#beelineHelp").addEventListener("click", (e) => { e.preventDefault(); beelineHjaelp(r); });
   $("#logTripBtn").addEventListener("click", () => editTrip(null, r.id));
   $("#optagBtn").addEventListener("click", () => {
@@ -303,6 +313,7 @@ async function renderRute(id) {
     startOptagelse(r.id);
   });
   initBenzin(r.km);
+  initRuteVejr(r);
 
   destroyMap();
   map = makeMap($("#map"));
@@ -311,6 +322,7 @@ async function renderRute(id) {
   L.circleMarker(r.line[r.line.length - 1], { radius: 8, color: "#fff", weight: 3, fillColor: "#c92a2a", fillOpacity: 1 }).bindTooltip("Slut: " + r.slut).addTo(map);
   map.fitBounds(pl.getBounds(), { padding: [20, 20] });
   initUndervejs(r);
+  initVejarbejde(r);
 }
 
 /* ---------- Benzinøkonomi ----------
@@ -519,6 +531,8 @@ function route() {
   if (h === "ny-rute") renderPlanner();
   else if (h === "optag") renderOptag();
   else if (h.startsWith("rute/")) renderRute(h.slice(5));
+  else if (h.startsWith("delt/")) visDeltRute(h.slice(5));
+  else if (h === "arrangementer") { destroyMap(); renderArrangementer(); }
   else if (tab === "vejr") { destroyMap(); renderVejr(); }
   else if (tab === "ture") { destroyMap(); renderTure(h.split("/").slice(1)); }
   else renderRuter();
