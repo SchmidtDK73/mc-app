@@ -84,7 +84,18 @@ window.addEventListener("mcgps-batch", () => { if (optag) { gemOptag(); visOptag
 function nytPunkt(p) {
   if (!optag || optag.pauseFra) return;
   const { latitude: lat, longitude: lon, accuracy } = p.coords;
-  sidsteFix = { acc: accuracy, t: Date.now(), pos: accuracy <= 150 ? [lat, lon] : sidsteFix && sidsteFix.pos };
+  const forrigeFix = sidsteFix;
+  sidsteFix = { acc: accuracy, t: Date.now(), ts: p.timestamp || Date.now(), pos: accuracy <= 150 ? [lat, lon] : sidsteFix && sidsteFix.pos };
+  // Fart (km/t) og retning til navigationsvisningen – fra GPS'en, ellers regnet fra de to seneste positioner
+  const { speed, heading } = p.coords;
+  let fart = speed != null && speed >= 0 ? speed * 3.6 : null, kurs = heading != null && isFinite(heading) && heading >= 0 ? heading : null;
+  if (forrigeFix && forrigeFix.pos && sidsteFix.pos && accuracy <= 50) {
+    const d = kmMellem(forrigeFix.pos, sidsteFix.pos), h = (sidsteFix.ts - (forrigeFix.ts || forrigeFix.t)) / 3600000;
+    if (fart == null && h > 0.0003 && d / h < 300) fart = d / h; // mindst ca. 1 sek. mellem målingerne
+    if (kurs == null && d > 0.008) kurs = retning(forrigeFix.pos, sidsteFix.pos);
+  }
+  sidsteFix.fart = fart != null && fart < 2 ? 0 : fart;
+  sidsteFix.kurs = kurs != null && (sidsteFix.fart == null || sidsteFix.fart >= 4) ? kurs : forrigeFix && forrigeFix.kurs;
   if (accuracy > 50) { opdaterOptag(); return; } // for upræcist (fx lige efter start)
   const ny = [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, p.timestamp || Date.now()];
   const forrige = optag.pkt[optag.pkt.length - 1];
@@ -100,6 +111,13 @@ function nytPunkt(p) {
     optag.km += d;
   }
   optag.pkt.push(ny); opdaterOptag(true);
+}
+
+// Kompasretning (0 = nord) fra a til b
+function retning(a, b) {
+  const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
 }
 
 function startGps() {
@@ -186,6 +204,7 @@ function renderOptag() {
   setHeader("Optag tur", true);
   if (optag && optag.slut) {
     // Stoppet, men turen er ikke gemt endnu (fx hvis gem-arket blev lukket)
+    if (typeof navLuk === "function") navLuk();
     destroyMap();
     view.innerHTML = `
       <div class="card"><b>Optagelsen er stoppet</b><div class="muted">${kr(optag.km, 1)} km · ${fmtVarighed(koertMs())}. Turen er ikke gemt endnu.</div></div>
@@ -210,7 +229,7 @@ function renderOptag() {
   const r = optag.rute ? findRoute(optag.rute) : null;
   setHeader(r ? "Kør ruten" : "Optag tur", true);
   view.innerHTML = `
-    <div id="map" class="map ${r ? "ride" : "small"}"></div>
+    <div id="map" class="map ride${r ? "" : " nav"}"></div>
     ${r ? `<div class="card ride-info${rideLille ? " lille" : ""}" id="rideInfo">
       <button class="ride-skjul" id="rideSkjul" type="button" aria-label="Skjul boksen">${rideLille ? "▴" : "▾"}</button>
       <div class="ride-navn">${esc(r.navn)}</div>
@@ -218,19 +237,20 @@ function renderOptag() {
       <div class="ride-tal"><b id="rideKm">–</b><span id="rideRest"></span></div>
       <div id="rideBesked" class="ride-besked">Venter på GPS…</div>
     </div>` : ""}
-    <div class="card">
-      <div class="stats">
-        <div><div class="stat" id="optKm">0,0</div><div class="muted">km</div></div>
-        <div><div class="stat" id="optTid">0 min</div><div class="muted">i bevægelse</div></div>
-        <div><div class="stat" id="optFart">–</div><div class="muted">gns. km/t</div></div>
+    <div class="card nav-dash${r ? "" : " ride-info"}">
+      <div class="nav-fart"><b id="optNu">–</b><span>km/t</span></div>
+      <div class="nav-tal">
+        <div><b id="optKm">0,0</b><span>km</span></div>
+        <div><b id="optTid">0 min</b><span>i bevægelse</span></div>
+        <div><b id="optFart">–</b><span>gns. km/t</span></div>
       </div>
-      <div class="muted" id="optStatus" style="margin-top:10px;font-size:13px"></div>
+      <div class="muted nav-status" id="optStatus"></div>
     </div>
     <div class="btn-row">
       <button class="btn secondary" id="pauseOpt">${optag.pauseFra ? "▶︎ Fortsæt" : "❚❚ Pause"}</button>
       <button class="btn" id="stopOpt">■ Stop og gem</button>
     </div>
-    <div class="btn-row"><button class="btn danger" id="kasserOpt">Kassér optagelse</button></div>`;
+    <div class="btn-row" style="padding-top:0"><button class="btn secondary" id="navOpt">▲ Navigationsvisning</button><button class="btn danger" id="kasserOpt">Kassér</button></div>`;
   if ($("#rideInfo")) {
     // I fuld skærm kan boksen klappes sammen til én linje (km) – tryk igen for at se den hele
     $("#rideInfo").onclick = (e) => {
@@ -247,28 +267,33 @@ function renderOptag() {
   $("#pauseOpt").onclick = pauseOptagelse;
   $("#stopOpt").onclick = afslutOptagelse;
   $("#kasserOpt").onclick = kasserOptagelse;
+  $("#navOpt").onclick = () => { optag.nav = true; gemOptag(); navStart(); };
   destroyMap();
   map = optagKort = makeMap($("#map"));
   const nyRute = r && r.line ? r : null;
   if (!nyRute || !rideRute || nyRute.id !== rideRute.id) { rideTil = null; ridePaaRuten = false; rideTilSidst = 0; }
   rideRute = nyRute; rideFoelg = true; rideVejarbejde = []; rideTilLag = null;
-  if (optag.pkt.length) map.setView(optag.pkt[optag.pkt.length - 1], r ? 15 : 14);
+  if (optag.pkt.length) map.setView(optag.pkt[optag.pkt.length - 1], 16);
   else if (r && r.line) map.fitBounds(L.polyline(r.line).getBounds(), { padding: [20, 20] });
-  else map.setView([56.6, 9.8], 9);
+  else if (sidsteFix && sidsteFix.pos) map.setView(sidsteFix.pos, 16);
+  else map.setView([56.6, 9.8], 7);
   if (r && r.line) {
     L.polyline(r.line, { color: "#e8590c", weight: 7, opacity: 0.85 }).addTo(map);
     L.circleMarker(r.line[0], { radius: 7, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Start").addTo(map);
   }
-  optagLinje = L.polyline(optag.pkt.map(([a, b]) => [a, b]), { color: r ? "#1971c2" : "#e8590c", weight: r ? 4 : 5, opacity: r ? 0.8 : 1 }).addTo(map);
+  optagLinje = L.polyline(optag.pkt.map(([a, b]) => [a, b]), { color: r ? "#1971c2" : "#e8590c", weight: r ? 4 : 6, opacity: r ? 0.8 : 0.9 }).addTo(map);
   if (rideTil && nyRute) rideTilLag = L.polyline(rideTil.line, { color: "#7048e8", weight: 6, opacity: 0.9, dashArray: "1 10", lineCap: "round" }).addTo(map);
-  ridePrik = L.circleMarker([0, 0], { radius: 9, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1, interactive: false });
+  // Navigationspil: peger i køreretningen (blå prik, når retningen ikke kendes endnu)
+  ridePrik = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1000,
+    icon: L.divIcon({ className: "nav-pil", iconSize: [40, 40], iconAnchor: [20, 20],
+      html: '<div class="nav-pil-i"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="17" fill="#fff" opacity=".95"/><path d="M20 6 L30 31 L20 25 L10 31 Z" fill="#1971c2" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="nav-prik"></span></div>' }) });
+  // Flytter man selv kortet, holder det op med at følge; "Følg mig"-knappen tænder det igen
+  map.on("dragstart", () => { rideFoelg = false; const k = $("#rideFoelgBtn"); if (k) k.hidden = false; });
+  const knap = L.control({ position: "bottomright" });
+  knap.onAdd = () => { const b = L.DomUtil.create("button", "ride-foelg"); b.id = "rideFoelgBtn"; b.hidden = true; b.textContent = "◎ Følg mig";
+    L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); rideFoelg = true; b.hidden = true; visOptag(); }); return b; };
+  knap.addTo(map);
   if (r) {
-    // Flytter man selv kortet, holder det op med at følge; "Følg mig"-knappen tænder det igen
-    map.on("dragstart", () => { rideFoelg = false; const k = $("#rideFoelgBtn"); if (k) k.hidden = false; });
-    const knap = L.control({ position: "bottomright" });
-    knap.onAdd = () => { const b = L.DomUtil.create("button", "ride-foelg"); b.id = "rideFoelgBtn"; b.hidden = true; b.textContent = "◎ Følg mig";
-      L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); rideFoelg = true; b.hidden = true; visOptag(); }); return b; };
-    knap.addTo(map);
     if (typeof hentVejarbejde === "function") hentVejarbejde().then((d) => {
       rideVejarbejde = d.meldinger.map((x) => ({ x, p: paaRuten([x[0], x[1]], r.line, r.km) })).filter((o) => o.p.m <= 150).map((o) => ({ km: o.p.km, titel: o.x[3], spaerret: o.x[2] === "spaerret" }));
       visOptag();
@@ -276,6 +301,7 @@ function renderOptag() {
   }
   if (!optag.pauseFra) startGps();
   visOptag();
+  if (optag.nav !== false) navStart(); // åbner som navigation; "Oversigt" går tilbage hertil
 }
 
 function visOptag() {
@@ -284,6 +310,8 @@ function visOptag() {
   $("#optKm").textContent = kr(optag.km, 1);
   $("#optTid").textContent = fmtVarighed(ms);
   $("#optFart").textContent = ms > 60000 ? Math.round(optag.km / (ms / 3600000)) : "–";
+  const frisk = sidsteFix && Date.now() - sidsteFix.t < 15000 && !optag.pauseFra;
+  $("#optNu").textContent = frisk && sidsteFix.fart != null ? Math.round(sidsteFix.fart) : "–";
   const st = optag.pauseFra ? "På pause – GPS er slukket."
     : !sidsteFix ? "Venter på GPS…"
     : sidsteFix.acc > 50 ? `Svagt GPS-signal (±${Math.round(sidsteFix.acc)} m)…`
@@ -293,12 +321,15 @@ function visOptag() {
     const n = optagLinje.getLatLngs().length;
     for (let i = n; i < optag.pkt.length; i++) optagLinje.addLatLng(optag.pkt[i].slice(0, 2));
     const pos = sidsteFix && sidsteFix.pos;
-    if (rideRute && pos) {
+    if (pos) {
       ridePrik.setLatLng(pos); if (!map.hasLayer(ridePrik)) ridePrik.addTo(map);
-      if (rideFoelg) map.setView(pos, Math.max(map.getZoom(), 15), { animate: true });
-    } else if (optag.pkt.length > n && optag.pkt.length) map.panTo(optag.pkt[optag.pkt.length - 1].slice(0, 2));
+      const el = ridePrik.getElement(), kurs = sidsteFix.kurs;
+      if (el) { el.classList.toggle("uden-kurs", kurs == null); if (kurs != null) el.querySelector(".nav-pil-i").style.transform = `rotate(${Math.round(kurs)}deg)`; }
+      if (rideFoelg) map.setView(pos, Math.max(map.getZoom(), rideRute ? 15 : 16), { animate: true });
+    }
   }
   visRideFremskridt();
+  if (typeof navOpdater === "function") navOpdater();
 }
 
 /* ---------- Kør ruten: fremskridt langs ruten ----------

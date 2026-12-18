@@ -503,3 +503,51 @@ body.kort-fuld .ride-info.lille .ride-besked.advar div { display: none; }
 .spor-boks .btn { margin: 0; }
 .spor-valg { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
 .spor-valg input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--accent); }
+
+/* Navigationsvisning under optagelse */
+.map.ride.nav { height: 60vh; min-height: 320px; }
+.nav-pil { background: none; border: 0; }
+.nav-pil-i { width: 40px; height: 40px; position: relative; transition: transform .4s ease; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+.nav-prik { display: none; position: absolute; left: 11px; top: 11px; width: 18px; height: 18px; border-radius: 50%; background: #1971c2; border: 3px solid #fff; box-sizing: border-box; }
+.nav-pil.uden-kurs svg { display: none; }
+.nav-pil.uden-kurs .nav-prik { display: block; }
+.nav-dash { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
+.nav-fart { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 6px 10px; border-radius: 14px; background: var(--bg2); }
+.nav-fart b { font-size: 40px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nav-fart span { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.nav-tal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; }
+.nav-tal b { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nav-tal span { font-size: 12px; color: var(--muted); }
+.nav-status { grid-column: 1 / -1; font-size: 13px; }
+body.kort-fuld .nav-dash .nav-status { display: none; }
+
+/* Navigationsvisning (fuld skærm, kortet drejer med køreretningen) */
+body.nav-aaben { overflow: hidden; }
+.nav-skaerm { position: fixed; inset: 0; z-index: 1700; background: #e9e5df; overflow: hidden; touch-action: none; }
+.nav-ramme { position: absolute; inset: 0; overflow: hidden; }
+.nav-kort { position: absolute; transform-origin: 50% 50%; transition: transform .8s ease-out; will-change: transform; }
+.nav-kort .leaflet-control-container { display: none; }
+.nav-pil-fast { position: absolute; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+.nav-pil-fast span { display: none; position: absolute; inset: 12px; border-radius: 50%; background: #1971c2; border: 4px solid #fff; }
+.nav-pil-fast.uden-kurs svg { display: none; }
+.nav-pil-fast.uden-kurs span { display: block; }
+.nav-top { position: absolute; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); padding: 12px 14px; border-radius: 16px; background: #1e6b45; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.nav-top.advar { background: #c25b00; }
+.nav-top.pause { background: #343a40; }
+.nav-top-km { font-size: 22px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.nav-top-km span { font-size: 15px; font-weight: 600; opacity: .9; }
+.nav-top-besked { margin-top: 6px; font-size: 15px; line-height: 1.35; }
+.nav-top-besked a { color: #fff; }
+.nav-zoom { position: absolute; right: 10px; top: 42%; display: grid; gap: 8px; }
+.nav-zoom button { width: 46px; height: 46px; border: 0; border-radius: 14px; background: rgba(255,255,255,.95); color: #222; font-size: 24px; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+.nav-bund { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0; background: #1d2024; color: #fff; box-shadow: 0 -6px 24px rgba(0,0,0,.3); }
+.nav-bund-tal { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px; align-items: center; text-align: center; }
+.nav-bund-tal b { display: block; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nav-bund-tal span { font-size: 12px; opacity: .7; }
+.nav-bund .nav-fart { background: #fff; color: #111; }
+.nav-bund .nav-fart b { font-size: 38px; }
+.nav-bund .nav-fart span { color: #555; opacity: 1; }
+.nav-bund-knapper { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.nav-bund-knapper .btn { margin: 0; padding: 12px 6px; font-size: 15px; }
+.nav-bund-knapper .btn.secondary { background: #343a40; color: #fff; border-color: #343a40; }
+.nav-kilde { margin-top: 6px; text-align: center; font-size: 10px; opacity: .5; }
