@@ -1,6 +1,6 @@
 "use strict";
 /* ===================== Service: servicelog og påmindelser =====================
-   Ligger under Ture (#ture/service). Kilometertælleren holdes ajour af kørselsdagbogen:
+   Har sin egen fane (#service). Kilometertælleren holdes ajour af kørselsdagbogen:
    sidst aflæste km + km fra de ture, der er kørt siden. Køretimer tælles fra GPS-turene.
    Data: DB.bike, DB.log og DB.intervaller (samme format som den tidligere "Min MC", så gamle backups virker). */
 
@@ -83,7 +83,6 @@ function renderService() {
   const fraTure = kmFraTure(), t = timerNu();
   const kl = { due: "due", soon: "soon", ok: "ok", none: "none" };
   view.innerHTML = `
-    ${segment("service")}
     <div class="card">
       <div class="row">
         <div class="grow">
@@ -114,7 +113,9 @@ function renderService() {
           ${e.note ? `<div class="muted clamp">${esc(e.note)}</div>` : ""}
         </div><span class="muted" style="font-size:22px">›</span></div>
       </button>`).join("") : `<div class="empty">Ingen service registreret endnu. Du kan også skrive ældre service ind med den dato og km, de blev lavet.</div>`}
-    <p class="muted pad">Intervallerne er typiske værdier. Følg altid instruktionsbogen til din motorcykel – ret intervallerne, så de passer.</p>`;
+    <p class="muted pad">Intervallerne er typiske værdier. Følg altid instruktionsbogen til din motorcykel – ret intervallerne, så de passer.</p>
+    ${typeof vaerkstedHTML === "function" ? vaerkstedHTML() : ""}`;
+  if (typeof vaerkBind === "function") vaerkBind();
   $("#kmBtn").onclick = retKm;
   $("#nyService").onclick = () => retService(null);
   $("#intervalBtn").onclick = retIntervaller;

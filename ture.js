@@ -22,7 +22,6 @@ function alleRuter() { return [...(DB.mineRuter || []), ...ROUTES]; }
 function segment(active) {
   return `<div class="segment">
     <a href="#ture" class="${active === "dagbog" ? "on" : ""}">Dagbog</a>
-    <a href="#ture/service" class="${active === "service" ? "on" : ""}">Service</a>
     <a href="#ture/pak" class="${active === "pak" ? "on" : ""}">Pakkelister</a>
   </div>`;
 }
@@ -30,7 +29,6 @@ function segment(active) {
 function renderTure(parts) {
   if (parts[0] === "pak" && parts[1]) return renderPakkeliste(parts[1]);
   if (parts[0] === "pak") return renderPakkelister();
-  if (parts[0] === "service") return renderService();
   renderDagbog();
 }
 

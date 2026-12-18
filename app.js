@@ -598,8 +598,9 @@ document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => { 
 function route() {
   closeSheet();
   const h = location.hash.slice(1) || "ruter";
-  if (h === "mc" || h.startsWith("mc/")) { location.replace("#ruter"); return; }
-  const tab = h === "optag" ? "ture" : ["vejr", "ture"].find((t) => h === t || h.startsWith(t + "/")) || "ruter";
+  if (h === "mc" || h.startsWith("mc/") || h === "vejr" || h.startsWith("vejr/")) { location.replace("#ruter"); return; } // Vejr-fanen er fjernet (vejret ligger på ruterne)
+  if (h === "ture/service") { location.replace("#service"); return; }
+  const tab = h === "optag" ? "ture" : ["service", "ture"].find((t) => h === t || h.startsWith(t + "/")) || "ruter";
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   view.scrollTop = 0;
   if (h === "ny-rute") renderPlanner();
@@ -607,7 +608,7 @@ function route() {
   else if (h.startsWith("rute/")) renderRute(h.slice(5));
   else if (h.startsWith("delt/")) visDeltRute(h.slice(5));
   else if (h === "arrangementer") { destroyMap(); renderArrangementer(); }
-  else if (tab === "vejr") { destroyMap(); renderVejr(); }
+  else if (tab === "service") { destroyMap(); renderService(); }
   else if (tab === "ture") { destroyMap(); renderTure(h.split("/").slice(1)); }
   else renderRuter();
 }

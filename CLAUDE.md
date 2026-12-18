@@ -19,6 +19,8 @@ En samlet motorcykel-app til telefonen (iPhone), bygget som webapp (PWA), der ka
 
 10. **Rundture fra hvor du står** (naer.js): Ruter-fanen viser ikke længere de udvalgte ruter, men tre automatisk lagte, snoede rundture (ca. 50/100/150 km) fra brugerens GPS-position. De udvalgte ruter i data/routes.js bruges stadig til gamle delte links og ture i dagbogen.
 
+11. **Faner**: Ruter, Service, Ture. Vejr-fanen er fjernet efter ønske – vejret ligger på hver rute ("Vejret på turen"). Service har MC-mærke/model og "Værksteder i nærheden" (vaerksted.js).
+
 ## Krav
 - Mobil først, nem at bruge med én hånd.
 - Virker offline, hvor det er muligt (service worker).
