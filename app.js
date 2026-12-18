@@ -67,7 +67,7 @@ function filtered() {
 function fmtTid(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} t ${m} min` : `${m} min`; }
 
 let map = null;
-function destroyMap() { if (typeof stopPosition === "function") stopPosition(); if (map) { map.remove(); map = null; } }
+function destroyMap() { if (typeof stopPosition === "function") stopPosition(); if (map) { try { map.remove(); } catch {} map = null; } }
 
 /* ---------- Værn mod Mapbox-regning ----------
    Mapbox har intet udgiftsloft, så appen holder selv sit forbrug (pr. telefon, pr. måned) langt under
@@ -135,6 +135,7 @@ function filterTekst(navn, v) { return navn === "hjem" ? "Fra " + v : navn === "
 function filterBar() {
   const aktive = Object.keys(FILTER_NAVNE).filter((n) => filters[n]);
   return `<div class="chips filterbar">
+    <button class="chip naerknap ${filters.naer ? "on" : ""}" id="naerKnap">📍 Nær mig</button>
     <button class="chip filterknap ${aktive.length ? "on" : ""}" id="filterKnap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6Zm3 5h12v2H6v-2Zm3 5h6v2H9v-2Z"/></svg>Filtre${aktive.length ? ` · ${aktive.length}` : ""}
     </button>
@@ -191,10 +192,35 @@ function ruteMini(line, farve) {
   return `<span class="rute-mini" style="--c:${farve}"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="${d}"/></svg></span>`;
 }
 
+/* ---------- Nær mig: ruterne sorteret efter afstand fra hvor man står ----------
+   Positionen bruges kun på telefonen og gemmes ikke (kun valget "Nær mig" huskes). */
+let minPos = null, posHenter = false;
+function afstandTilRute(r, pos) {
+  let min = Infinity;
+  const step = Math.max(1, Math.floor(r.line.length / 150));
+  for (let i = 0; i < r.line.length; i += step) min = Math.min(min, hav(pos, r.line[i]));
+  return min;
+}
+function hentMinPos(stille) {
+  if (!navigator.geolocation) { if (!stille) toast("Din telefon understøtter ikke placering"); filters.naer = false; return; }
+  if (posHenter) return;
+  posHenter = true;
+  if (!stille) toast("Finder din position…");
+  navigator.geolocation.getCurrentPosition(
+    (p) => { posHenter = false; minPos = [p.coords.latitude, p.coords.longitude]; filters.naer = true; if (location.hash === "" || location.hash === "#ruter") opdaterFiltre(); },
+    (e) => { posHenter = false; filters.naer = false; lsSet("mcapp.filters", filters); toast(e && e.code === 1 ? "Placering er ikke tilladt for appen" : "Kunne ikke finde din position"); if (location.hash === "" || location.hash === "#ruter") renderRuter(); },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+  );
+}
+const fmtAfstand = (km) => (km < 1 ? "du er ved ruten" : `${Math.round(km)} km herfra`);
+
 async function renderRuter() {
   setHeader("Ruter");
   await loadGeometry();
-  const list = filtered();
+  let list = filtered();
+  if (filters.naer && !minPos) hentMinPos(true); // husket valg: find positionen igen i baggrunden
+  const naer = filters.naer && minPos;
+  if (naer) { list.forEach((r) => (r.afstand = afstandTilRute(r, minPos))); list = [...list].sort((a, b) => a.afstand - b.afstand); }
   const mine = DB.mineRuter || [];
   view.innerHTML = `
     <div id="map" class="map"></div>
@@ -208,7 +234,7 @@ async function renderRuter() {
         <span class="muted" style="font-size:22px">›</span></div>
       </a>`).join("")}` : ""}
     ${filterBar()}
-    <div class="section-title">${list.length} ${list.length === 1 ? "rute" : "ruter"}</div>
+    <div class="section-title">${list.length} ${list.length === 1 ? "rute" : "ruter"}${naer ? " – nærmeste først" : ""}</div>
     ${list.length ? list.map((r) => `
       <button class="card" data-route="${r.id}">
         <div class="row">
@@ -216,6 +242,7 @@ async function renderRuter() {
           <div class="grow">
             <h3>${esc(r.navn)}</h3>
             <div class="muted">${esc(r.region)} · ${r.km} km · ca. ${fmtTid(r.min)}</div>
+            ${naer ? `<div class="afstand">📍 ${fmtAfstand(r.afstand)}</div>` : ""}
             ${r.hjem ? `<span class="tag home">Rundtur fra ${esc(r.hjem)}</span>` : ""}${r.vejtype.map((v) => `<span class="tag">${VEJTYPER[v]}</span>`).join("")}
           </div>
           <span class="muted" style="font-size:22px">›</span>
@@ -225,6 +252,7 @@ async function renderRuter() {
   `;
 
   $("#filterKnap").onclick = aabnFiltre;
+  $("#naerKnap").onclick = () => { if (filters.naer) { filters.naer = false; opdaterFiltre(); } else hentMinPos(false); };
   view.querySelectorAll("[data-ryd]").forEach((b) => (b.onclick = () => { filters[b.dataset.ryd] = ""; opdaterFiltre(); }));
   view.querySelectorAll("[data-route]").forEach((b) => b.addEventListener("click", () => { location.hash = "#rute/" + b.dataset.route; }));
 
@@ -238,9 +266,16 @@ async function renderRuter() {
     pl.on("click", () => { location.hash = "#rute/" + r.id; });
     group.addLayer(pl);
   });
-  group.addTo(map);
-  if (list.length) map.fitBounds(group.getBounds(), { padding: [20, 20] });
+  // Udsnittet sættes, før lagene lægges på kortet
+  if (naer) {
+    // Vis positionen og de nærmeste ruter
+    const b = L.latLngBounds([minPos, minPos]);
+    list.slice(0, 3).forEach((r) => r.line.forEach((p) => b.extend(p)));
+    map.fitBounds(b, { padding: [20, 20] });
+  } else if (list.length) map.fitBounds(group.getBounds(), { padding: [20, 20] });
   else map.fitBounds([[54.55, 8.07], [57.75, 12.69]]);
+  group.addTo(map);
+  if (naer) L.circleMarker(minPos, { radius: 8, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1 }).bindTooltip("Du er her").addTo(map);
 }
 
 async function renderRute(id) {

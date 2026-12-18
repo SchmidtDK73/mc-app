@@ -451,3 +451,4 @@ label.field input:focus, label.field select:focus, label.field textarea:focus { 
 .arr-dato { width: 52px; flex: none; text-align: center; background: var(--grad); color: #fff; border-radius: 14px; padding: 6px 0; margin-right: 4px; }
 .arr-dato b { display: block; font-size: 22px; line-height: 1.1; }
 .arr-dato span { font-size: 12px; text-transform: uppercase; }
+.afstand { font-size: 13px; font-weight: 600; color: var(--accent); margin: 2px 0 4px; }
