@@ -39,6 +39,24 @@ function closeSheet() {
 }
 backdrop.addEventListener("click", closeSheet);
 
+/* ---------- Appens egen "Er du sikker?" ----------
+   Telefonens confirm()-boks kan blive blokeret på iPhone (især som webapp på hjemmeskærmen),
+   og så skete der ingenting. Denne virker altid og ligger oven på alt andet, også ark og fuld skærm. */
+function bekraeft(tekst, ja = "Ja", farlig = true) {
+  return new Promise((svar) => {
+    const boks = document.createElement("div");
+    boks.className = "bekraeft";
+    boks.innerHTML = `<div class="bekraeft-boks" role="alertdialog" aria-modal="true">
+      <p>${esc(tekst)}</p>
+      <div class="bekraeft-knapper"><button class="btn secondary" data-svar="nej">Annullér</button><button class="btn ${farlig ? "danger" : ""}" data-svar="ja">${esc(ja)}</button></div>
+    </div>`;
+    const luk = (v) => { boks.remove(); svar(v); };
+    boks.addEventListener("click", (e) => { const b = e.target.closest("[data-svar]"); if (b) luk(b.dataset.svar === "ja"); else if (e.target === boks) luk(false); });
+    document.body.appendChild(boks);
+    boks.querySelector('[data-svar="ja"]').focus();
+  });
+}
+
 /* ===================== Ruter ===================== */
 const VEJTYPER = { kyst: "Kystvej", bakket: "Bakket/snoet", landevej: "Landevej" };
 const LAENGDER = { kort: "Under 50 km", mellem: "50–80 km", lang: "Over 80 km" };
@@ -391,7 +409,7 @@ async function renderRute(id) {
     <div class="card sources"><ul class="stops">${r.kilder.map((k) => `<li><a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.navn)}</a></li>`).join("")}</ul></div>` : ""}
   `;
   if ($("#saveRouteBtn")) $("#saveRouteBtn").onclick = () => { gemEgenRute(r); toast("Ruten er gemt under Mine ruter"); renderRute(id); };
-  if ($("#delRouteBtn")) $("#delRouteBtn").onclick = () => { if (confirm("Slet denne rute?")) { sletEgenRute(r.id); location.hash = "#ruter"; } };
+  if ($("#delRouteBtn")) $("#delRouteBtn").onclick = async () => { if (await bekraeft("Slet denne rute?", "Slet")) { sletEgenRute(r.id); location.hash = "#ruter"; } };
   // I iPhone-appen står Beeline direkte i delingsmenuen; i Safari skal man via Filer (se guiden)
   $("#gpxBtn").addEventListener("click", () => (window.mcNative ? downloadGpx(r) : beelineHjaelp(r)));
   // Samme fil – på iPhone åbner delingsarket, hvor "Gem i Filer" eller en anden GPS-app kan vælges
@@ -588,11 +606,11 @@ async function exportData() {
 function importData(ev, efter) {
   const file = ev.target.files[0]; if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     try {
       const d = JSON.parse(reader.result);
       if (!d || typeof d !== "object" || !(Array.isArray(d.ture) || Array.isArray(d.mineRuter) || Array.isArray(d.log))) throw new Error("format");
-      if (!confirm("Erstat de nuværende data med backuppen?")) return;
+      if (!(await bekraeft("Erstat de nuværende data med backuppen?", "Erstat"))) return;
       DB = Object.assign(defaultData(), d);
       save(); toast("Backup gendannet"); efter && efter();
     } catch { toast("Filen kunne ikke læses som backup"); }

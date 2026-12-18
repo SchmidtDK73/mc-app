@@ -117,8 +117,8 @@ function editTrip(trip, routeId, forslag, efterGem) {
       else if (location.hash.startsWith("#ture")) renderDagbog();
     };
     const del = $("#del", s);
-    if (del) del.onclick = () => {
-      if (!confirm("Slet denne tur?")) return;
+    if (del) del.onclick = async () => {
+      if (!(await bekraeft("Slet denne tur?", "Slet"))) return;
       DB.ture = DB.ture.filter((x) => x.id !== trip.id);
       save(); closeSheet(); renderDagbog();
     };
@@ -193,8 +193,8 @@ function renderPakkeliste(id) {
   };
   $("#reset").onclick = () => { l.items.forEach((i) => (i.ok = false)); save(); rerender(); };
   $("#rename").onclick = () => navnSheet("Omdøb liste", l.navn, (navn) => { l.navn = navn; save(); closeSheet(); renderPakkeliste(id); });
-  $("#delList").onclick = () => {
-    if (!confirm(`Slet pakkelisten "${l.navn}"?`)) return;
+  $("#delList").onclick = async () => {
+    if (!(await bekraeft(`Slet pakkelisten "${l.navn}"?`, "Slet"))) return;
     DB.pakkelister = DB.pakkelister.filter((x) => x.id !== id); save(); location.hash = "#ture/pak";
   };
 }

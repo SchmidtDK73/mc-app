@@ -162,8 +162,8 @@ function afslutOptagelse() {
     () => { optag = null; localStorage.removeItem(OPTAG_KEY); visOptagMaerke(); });
 }
 
-function kasserOptagelse() {
-  if (!confirm("Kassér optagelsen? Den kan ikke findes igen.")) return;
+async function kasserOptagelse() {
+  if (!(await bekraeft("Kassér optagelsen? Den kan ikke findes igen.", "Kassér"))) return;
   stopGps(); optag = null; localStorage.removeItem(OPTAG_KEY); visOptagMaerke(); location.hash = "#ture";
 }
 

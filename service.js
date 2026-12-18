@@ -173,8 +173,8 @@ function retService(entry, type) {
       save(); closeSheet(); renderService(); toast("Gemt");
     };
     const del = $("#del", s);
-    if (del) del.onclick = () => {
-      if (!confirm("Slet denne registrering?")) return;
+    if (del) del.onclick = async () => {
+      if (!(await bekraeft("Slet denne registrering?", "Slet"))) return;
       DB.log = DB.log.filter((x) => x.id !== entry.id);
       save(); closeSheet(); renderService();
     };
