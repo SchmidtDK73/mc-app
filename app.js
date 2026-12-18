@@ -290,17 +290,18 @@ async function renderRuter() {
   view.innerHTML = `
     <div id="map" class="map"></div>
     ${typeof naerHTML === "function" ? naerHTML() : ""}
-    <div class="section-title">Andre muligheder</div>
-    <div class="btn-row" style="padding-top:0"><a class="btn secondary block" href="#ny-rute">＋ Lav min egen rute</a></div>
-    <div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="importGpxBtn">📂 Importér GPX-fil</button></div>
-    ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<a class="card linkcard arr-teaser" href="#arrangementer">
-      <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>Træf og messer</b><div class="muted">Næste: ${esc(a.navn)}, ${esc(datoTekst(a))}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
+    ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<div class="section-title">Træf og messer</div>
+    <a class="card linkcard arr-teaser" href="#arrangementer">
+      <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>${esc(a.navn)}</b><div class="muted">${esc(datoTekst(a))} · se alle ${kommendeArrangementer().length}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
     ${mine.length ? `<div class="section-title">Mine ruter</div>
     ${mine.map((r) => `
       <a class="card linkcard" href="#rute/${r.id}">
         <div class="row">${ruteMini(r.line, "#f26322")}<div class="grow"><b>${esc(r.navn)}</b><div class="muted">${r.km} km · ca. ${fmtTid(r.min)} · gemt ${fmtDate(r.oprettet)}</div></div>
         <span class="muted" style="font-size:22px">›</span></div>
       </a>`).join("")}` : ""}
+    <div class="section-title">Andre muligheder</div>
+    <div class="btn-row" style="padding-top:0"><a class="btn secondary block" href="#ny-rute">＋ Lav min egen rute</a></div>
+    <div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="importGpxBtn">📂 Importér GPX-fil</button></div>
   `;
 
   $("#importGpxBtn").onclick = importerGpx;
