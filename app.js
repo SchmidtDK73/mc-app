@@ -67,7 +67,13 @@ function filtered() {
 function fmtTid(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} t ${m} min` : `${m} min`; }
 
 let map = null;
-function destroyMap() { document.body.classList.remove("kort-fuld"); if (typeof stopPosition === "function") stopPosition(); if (map) { try { map.remove(); } catch {} map = null; } }
+function lukFuldskaerm() {
+  // Kort og infoboks, der lå i <body>, fjernes (siden tegnes forfra alligevel)
+  fuldPladser.forEach(([node, plads]) => { node.remove(); if (plads.parentNode) plads.remove(); });
+  fuldPladser = [];
+  document.body.classList.remove("kort-fuld");
+}
+function destroyMap() { if (typeof lukFuldskaerm === "function") lukFuldskaerm(); if (typeof stopPosition === "function") stopPosition(); if (map) { try { map.remove(); } catch {} map = null; } }
 
 /* ---------- Værn mod Mapbox-regning ----------
    Mapbox har intet udgiftsloft, så appen holder selv sit forbrug (pr. telefon, pr. måned) langt under
@@ -127,14 +133,29 @@ function makeMap(el) {
    infokortet (km, beskeder) oven på kortet forneden. Tilbage-knappen eller ny side lukker igen. */
 const FULD_IKON = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z"/></svg>';
 const LUK_IKON = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 4h2v6H4V8h4V4Zm6 0h2v4h4v2h-6V4ZM4 14h6v6H8v-4H4v-2Zm10 0h6v2h-4v4h-2v-6Z"/></svg>';
+// På iPhone kan et kort inde i sidens rulleområde (main) ikke lægge sig over hele skærmen,
+// så kortet (og på "Kør ruten" infoboksen) flyttes midlertidigt direkte ind i <body> og tilbage igen.
+let fuldPladser = [];
+function flytTilBody(node) {
+  if (!node || node.parentNode === document.body) return;
+  const plads = document.createComment("fuld-plads");
+  node.parentNode.insertBefore(plads, node);
+  fuldPladser.push([node, plads]);
+  document.body.appendChild(node);
+}
+function flytTilbage() {
+  fuldPladser.forEach(([node, plads]) => { if (plads.parentNode) plads.parentNode.replaceChild(node, plads); else node.remove(); });
+  fuldPladser = [];
+}
 function saetFuldskaerm(m, el, til) {
+  if (til) { flytTilBody(el); flytTilBody(document.querySelector(".ride-info")); } else flytTilbage();
   el.classList.toggle("fuld", til);
   document.body.classList.toggle("kort-fuld", til);
   const b = el.querySelector(".fuld-knap");
   if (b) { b.innerHTML = til ? LUK_IKON : FULD_IKON; b.setAttribute("aria-label", til ? "Luk fuld skærm" : "Vis kortet i fuld skærm"); }
   const info = document.querySelector(".ride-info");
   if (til && info) setTimeout(() => el.style.setProperty("--ride-h", info.offsetHeight + 16 + "px"), 30);
-  setTimeout(() => m.invalidateSize(), 50);
+  [0, 60, 300].forEach((t) => setTimeout(() => m.invalidateSize(), t));
 }
 function tilfoejFuldskaerm(m, el) {
   const Knap = L.Control.extend({

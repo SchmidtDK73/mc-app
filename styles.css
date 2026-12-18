@@ -467,7 +467,7 @@ label.field input:focus, label.field select:focus, label.field textarea:focus { 
 .ride-foelg { border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 700; background: #1971c2; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .ride-kortlink { display: inline-block; margin-top: 6px; font-size: 14px; color: inherit; text-decoration: underline; opacity: .85; }
 /* Kort i fuld skærm */
-.map.fuld { position: fixed !important; inset: 0; height: auto !important; min-height: 0; margin: 0 !important; border-radius: 0 !important; z-index: 1500; }
+.map.fuld { position: fixed !important; inset: 0; width: 100vw; height: 100vh !important; height: 100dvh !important; min-height: 0; margin: 0 !important; border-radius: 0 !important; z-index: 1500; }
 .map.fuld .leaflet-top { top: env(safe-area-inset-top, 0px); }
 .map.fuld .leaflet-bottom { bottom: env(safe-area-inset-bottom, 0px); }
 body.kort-fuld { overflow: hidden; }
