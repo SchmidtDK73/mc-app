@@ -211,7 +211,8 @@ function renderOptag() {
   setHeader(r ? "Kør ruten" : "Optag tur", true);
   view.innerHTML = `
     <div id="map" class="map ${r ? "ride" : "small"}"></div>
-    ${r ? `<div class="card ride-info">
+    ${r ? `<div class="card ride-info${rideLille ? " lille" : ""}" id="rideInfo">
+      <button class="ride-skjul" id="rideSkjul" type="button" aria-label="Skjul boksen">${rideLille ? "▴" : "▾"}</button>
       <div class="ride-navn">${esc(r.navn)}</div>
       <div class="ride-frem"><div id="rideBar"></div></div>
       <div class="ride-tal"><b id="rideKm">–</b><span id="rideRest"></span></div>
@@ -230,6 +231,19 @@ function renderOptag() {
       <button class="btn" id="stopOpt">■ Stop og gem</button>
     </div>
     <div class="btn-row"><button class="btn danger" id="kasserOpt">Kassér optagelse</button></div>`;
+  if ($("#rideInfo")) {
+    // I fuld skærm kan boksen klappes sammen til én linje (km) – tryk igen for at se den hele
+    $("#rideInfo").onclick = (e) => {
+      if (!document.body.classList.contains("kort-fuld")) return;
+      if (e.target.closest("a")) return;
+      if (!rideLille && !e.target.closest("#rideSkjul")) return;
+      rideLille = !rideLille;
+      $("#rideInfo").classList.toggle("lille", rideLille);
+      $("#rideSkjul").textContent = rideLille ? "▴" : "▾";
+      $("#rideSkjul").setAttribute("aria-label", rideLille ? "Vis hele boksen" : "Skjul boksen");
+      const kort = $("#map"); if (kort) kort.style.setProperty("--ride-h", $("#rideInfo").offsetHeight + 16 + "px");
+    };
+  }
   $("#pauseOpt").onclick = pauseOptagelse;
   $("#stopOpt").onclick = afslutOptagelse;
   $("#kasserOpt").onclick = kasserOptagelse;
@@ -291,6 +305,7 @@ function visOptag() {
    Ingen sving-for-sving-stemme (det kan en webapp ikke gøre pålideligt) – men kortet følger dig,
    og appen siger til, hvis du er kommet væk fra ruten, og hvis der er vejarbejde forude. */
 let rideRute = null, rideFoelg = true, ridePrik = null, rideVejarbejde = [];
+let rideLille = false; // infoboksen klappet sammen i fuld skærm
 // Vejen ud til ruten (fra hvor man står til start – eller tilbage til ruten, hvis man er kommet væk)
 let rideTil = null, rideTilLag = null, rideTilHenter = false, rideTilSidst = 0, ridePaaRuten = false;
 

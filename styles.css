@@ -473,3 +473,17 @@ label.field input:focus, label.field select:focus, label.field textarea:focus { 
 body.kort-fuld { overflow: hidden; }
 body.kort-fuld .ride-info { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0; z-index: 1600; box-shadow: 0 6px 24px rgba(0,0,0,.3); }
 body.kort-fuld .map.fuld .leaflet-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ride-h, 0px)); }
+/* Infoboksen på Kør ruten kan klappes sammen i fuld skærm */
+.ride-info { position: relative; }
+.ride-skjul { display: none; position: absolute; top: 6px; right: 8px; width: 36px; height: 30px; border: 0; border-radius: 10px; background: var(--bg2); color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+body.kort-fuld .ride-skjul { display: block; }
+body.kort-fuld .ride-info .ride-navn { padding-right: 44px; }
+body.kort-fuld .ride-info.lille { left: auto; right: 10px; padding: 8px 52px 8px 14px; cursor: pointer; }
+body.kort-fuld .ride-info.lille .ride-navn,
+body.kort-fuld .ride-info.lille .ride-frem,
+body.kort-fuld .ride-info.lille .ride-tal span,
+body.kort-fuld .ride-info.lille .ride-besked:not(.advar) { display: none; }
+body.kort-fuld .ride-info.lille .ride-tal b { font-size: 18px; }
+body.kort-fuld .ride-info.lille .ride-skjul { top: 50%; transform: translateY(-50%); height: 28px; width: 32px; }
+body.kort-fuld .ride-info.lille .ride-besked.advar { margin-top: 6px; font-size: 13px; padding: 6px 8px; }
+body.kort-fuld .ride-info.lille .ride-besked.advar div { display: none; }
