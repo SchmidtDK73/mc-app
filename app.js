@@ -283,6 +283,7 @@ function hentMinPos(stille) {
 }
 const fmtAfstand = (km) => (km < 1 ? "du er ved ruten" : `${Math.round(km)} km herfra`);
 
+let listeAaben = (() => { try { return JSON.parse(localStorage.getItem("mcapp.listeAaben")) === true; } catch { return false; } })();
 async function renderRuter() {
   setHeader("Ruter");
   await loadGeometry();
@@ -304,7 +305,8 @@ async function renderRuter() {
         <span class="muted" style="font-size:22px">›</span></div>
       </a>`).join("")}` : ""}
     ${filterBar()}
-    <div class="section-title">${list.length} ${list.length === 1 ? "rute" : "ruter"}${naer ? " – nærmeste først" : ""}</div>
+    <button class="section-title fold-knap" id="listeFold" aria-expanded="${listeAaben}">${list.length} ${list.length === 1 ? "rute" : "ruter"}${naer ? " – nærmeste først" : ""}<span class="fold-pil">${listeAaben ? "▾" : "▸"}</span></button>
+    <div id="ruteListe"${listeAaben ? "" : " hidden"}>
     ${list.length ? list.map((r) => `
       <button class="card" data-route="${r.id}">
         <div class="row">
@@ -318,9 +320,16 @@ async function renderRuter() {
           <span class="muted" style="font-size:22px">›</span>
         </div>
       </button>`).join("") : `<div class="empty">Ingen ruter matcher filtrene.</div>`}
+    </div>
     <p class="muted pad">Ruteforløb er beregnet på OpenStreetMap-veje. Tjek altid skiltning og lokale forhold – veje kan være lukkede eller ændrede.</p>
   `;
 
+  $("#listeFold").onclick = () => {
+    listeAaben = !listeAaben; lsSet("mcapp.listeAaben", listeAaben);
+    $("#ruteListe").hidden = !listeAaben;
+    $("#listeFold").setAttribute("aria-expanded", listeAaben);
+    $("#listeFold .fold-pil").textContent = listeAaben ? "▾" : "▸";
+  };
   $("#filterKnap").onclick = aabnFiltre;
   $("#importGpxBtn").onclick = importerGpx;
   $("#naerKnap").onclick = () => { if (filters.naer) { filters.naer = false; opdaterFiltre(); } else hentMinPos(false); };
