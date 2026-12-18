@@ -17,6 +17,8 @@ En samlet motorcykel-app til telefonen (iPhone), bygget som webapp (PWA), der ka
 8. **Vejarbejde** fra Vejdirektoratet (Trafikinfo.dk) langs ruterne; hentes af en GitHub-workflow (tools/hent_vejarbejde.py).
 9. **Træf og messer**: kalender i data/arrangementer.js – kun datoer bekræftet hos arrangøren.
 
+10. **Rundture fra hvor du står** (naer.js): Ruter-fanen viser ikke længere de udvalgte ruter, men tre automatisk lagte, snoede rundture (ca. 50/100/150 km) fra brugerens GPS-position. De udvalgte ruter i data/routes.js bruges stadig til gamle delte links og ture i dagbogen.
+
 ## Krav
 - Mobil først, nem at bruge med én hånd.
 - Virker offline, hvor det er muligt (service worker).

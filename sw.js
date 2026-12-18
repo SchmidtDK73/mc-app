@@ -1,5 +1,5 @@
 // Service worker: app-skal caches ved installation, kortfliser caches efterhånden som de vises.
-const VERSION = "v50";
+const VERSION = "v51";
 const SHELL = `mcapp-shell-${VERSION}`;
 const TILES = "mcapp-tiles-2"; // nyt navn: smider evt. afviste Mapbox-fliser fra v18/v19 ud
 const MAX_TILES = 1500;
@@ -27,7 +27,7 @@ const SHELL_FILES = [
   "vejr.js",
   "ture.js",
   "service.js",
-  "ruteplan.js",
+  "ruteplan.js", "naer.js",
   "config.js",
   "undervejs.js",
   "vejarbejde.js",

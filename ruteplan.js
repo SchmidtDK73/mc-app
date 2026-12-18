@@ -80,7 +80,7 @@ const STILE = {
 let sidstePlan = null; // senest genererede rute (vises før den evt. gemmes)
 
 function findRoute(id) {
-  return ROUTES.find((r) => r.id === id) || (DB.mineRuter || []).find((r) => r.id === id) || (sidstePlan && sidstePlan.id === id ? sidstePlan : null);
+  return ROUTES.find((r) => r.id === id) || (DB.mineRuter || []).find((r) => r.id === id) || (sidstePlan && sidstePlan.id === id ? sidstePlan : null) || (typeof naerFind === "function" ? naerFind(id) : null);
 }
 
 // Flyt et punkt et antal km i en retning (grader, 0 = nord)

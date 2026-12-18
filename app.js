@@ -283,18 +283,15 @@ function hentMinPos(stille) {
 }
 const fmtAfstand = (km) => (km < 1 ? "du er ved ruten" : `${Math.round(km)} km herfra`);
 
-let listeAaben = (() => { try { return JSON.parse(localStorage.getItem("mcapp.listeAaben")) === true; } catch { return false; } })();
 async function renderRuter() {
   setHeader("Ruter");
   await loadGeometry();
-  let list = filtered();
-  if (filters.naer && !minPos) hentMinPos(true); // husket valg: find positionen igen i baggrunden
-  const naer = filters.naer && minPos;
-  if (naer) { list.forEach((r) => (r.afstand = afstandTilRute(r, minPos))); list = [...list].sort((a, b) => a.afstand - b.afstand); }
   const mine = DB.mineRuter || [];
   view.innerHTML = `
     <div id="map" class="map"></div>
-    <div class="btn-row"><a class="btn block" href="#ny-rute">＋ Lav min egen rute</a></div>
+    ${typeof naerHTML === "function" ? naerHTML() : ""}
+    <div class="section-title">Andre muligheder</div>
+    <div class="btn-row" style="padding-top:0"><a class="btn secondary block" href="#ny-rute">＋ Lav min egen rute</a></div>
     <div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="importGpxBtn">📂 Importér GPX-fil</button></div>
     ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<a class="card linkcard arr-teaser" href="#arrangementer">
       <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>Træf og messer</b><div class="muted">Næste: ${esc(a.navn)}, ${esc(datoTekst(a))}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
@@ -304,54 +301,22 @@ async function renderRuter() {
         <div class="row">${ruteMini(r.line, "#f26322")}<div class="grow"><b>${esc(r.navn)}</b><div class="muted">${r.km} km · ca. ${fmtTid(r.min)} · gemt ${fmtDate(r.oprettet)}</div></div>
         <span class="muted" style="font-size:22px">›</span></div>
       </a>`).join("")}` : ""}
-    ${filterBar()}
-    <button class="section-title fold-knap" id="listeFold" aria-expanded="${listeAaben}">${list.length} ${list.length === 1 ? "rute" : "ruter"}${naer ? " – nærmeste først" : ""}<span class="fold-pil">${listeAaben ? "▾" : "▸"}</span></button>
-    <div id="ruteListe"${listeAaben ? "" : " hidden"}>
-    ${list.length ? list.map((r) => `
-      <button class="card" data-route="${r.id}">
-        <div class="row">
-          ${ruteMini(r.line, COLORS[ROUTES.indexOf(r) % COLORS.length])}
-          <div class="grow">
-            <h3>${esc(r.navn)}</h3>
-            <div class="muted">${esc(r.region)} · ${r.km} km · ca. ${fmtTid(r.min)}</div>
-            ${naer ? `<div class="afstand">📍 ${fmtAfstand(r.afstand)}</div>` : ""}
-            ${r.hjem ? `<span class="tag home">Rundtur fra ${esc(r.hjem)}</span>` : ""}${r.vejtype.map((v) => `<span class="tag">${VEJTYPER[v]}</span>`).join("")}
-          </div>
-          <span class="muted" style="font-size:22px">›</span>
-        </div>
-      </button>`).join("") : `<div class="empty">Ingen ruter matcher filtrene.</div>`}
-    </div>
-    <p class="muted pad">Ruteforløb er beregnet på OpenStreetMap-veje. Tjek altid skiltning og lokale forhold – veje kan være lukkede eller ændrede.</p>
   `;
 
-  $("#listeFold").onclick = () => {
-    listeAaben = !listeAaben; lsSet("mcapp.listeAaben", listeAaben);
-    $("#ruteListe").hidden = !listeAaben;
-    $("#listeFold").setAttribute("aria-expanded", listeAaben);
-    $("#listeFold .fold-pil").textContent = listeAaben ? "▾" : "▸";
-  };
-  $("#filterKnap").onclick = aabnFiltre;
   $("#importGpxBtn").onclick = importerGpx;
-  $("#naerKnap").onclick = () => { if (filters.naer) { filters.naer = false; opdaterFiltre(); } else hentMinPos(false); };
-  view.querySelectorAll("[data-ryd]").forEach((b) => (b.onclick = () => { filters[b.dataset.ryd] = ""; opdaterFiltre(); }));
-  view.querySelectorAll("[data-route]").forEach((b) => b.addEventListener("click", () => { location.hash = "#rute/" + b.dataset.route; }));
 
   destroyMap();
   map = makeMap($("#map"));
   // Ingen ruter på oversigtskortet – en rute vises først, når den er valgt
-  if (naer) {
-    const b = L.latLngBounds([minPos, minPos]);
-    list.slice(0, 3).forEach((r) => r.line.forEach((p) => b.extend(p)));
-    map.fitBounds(b, { padding: [20, 20] });
-  } else map.fitBounds([[54.55, 8.07], [57.75, 12.69]]);
-  if (naer) L.circleMarker(minPos, { radius: 8, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1 }).bindTooltip("Du er her").addTo(map);
+  map.fitBounds([[54.55, 8.07], [57.75, 12.69]]);
+  if (typeof naerAuto === "function") naerAuto();
 }
 
 async function renderRute(id) {
   await loadGeometry();
   const r = findRoute(id);
   if (!r) { location.hash = "#ruter"; return; }
-  setHeader(r.egen ? (r.delt ? "Delt rute" : r.importeret ? "Importeret rute" : "Min rute") : r.navn, true);
+  setHeader(r.egen ? (r.delt ? "Delt rute" : r.importeret ? "Importeret rute" : r.naer ? "Rundtur" : "Min rute") : r.navn, true);
   const gemt = r.egen && (DB.mineRuter || []).some((x) => x.id === r.id);
   view.innerHTML = `
     <div id="map" class="map small"></div>
