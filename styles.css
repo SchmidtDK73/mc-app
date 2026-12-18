@@ -497,3 +497,9 @@ body.kort-fuld .ride-info.lille .ride-besked.advar div { display: none; }
 /* Sammenklappelig ruteliste */
 .fold-knap { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 40px); background: none; border: 0; padding: 6px 0; font-family: inherit; text-align: left; cursor: pointer; }
 .fold-pil { font-size: 22px; line-height: 1; color: var(--accent); padding-left: 12px; }
+
+/* GPS-spor på en tur */
+.spor-boks { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 4px 0 14px; display: grid; gap: 10px; }
+.spor-boks .btn { margin: 0; }
+.spor-valg { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+.spor-valg input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--accent); }

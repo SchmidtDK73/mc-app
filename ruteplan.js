@@ -511,6 +511,7 @@ function delLink(r) {
 async function delRute(r) {
   if (r.importeret) { toast("Importerede ruter kan ikke deles med link"); return; }
   if (r.egen && r.start === "Min position" && !(await bekraeft("Ruten starter ved din position. Den, du deler med, kan se hvor ruten starter. Del alligevel?", "Del", false))) return;
+  if (r.fraTur && !(await bekraeft("Ruten er dit optagede GPS-spor. Den, du deler med, kan se hvor du startede og sluttede – måske ved din bopæl. Del alligevel?", "Del", false))) return;
   const url = delLink(r), tekst = `${r.navn} (${r.km} km) – åbn ruten i MC-appen:`;
   try {
     if (navigator.share) { await navigator.share({ title: r.navn, text: tekst, url }); return; }

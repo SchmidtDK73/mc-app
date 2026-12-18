@@ -88,6 +88,9 @@ function renderDagbog() {
 function editTrip(trip, routeId, forslag, efterGem) {
   const r = routeId ? findRoute(routeId) : null;
   const t = trip || Object.assign({ dato: today(), titel: "", rute: routeId || "", km: r && r.km ? r.km : "", noter: "" }, forslag || {});
+  const spor = (trip ? trip.spor : forslag && forslag.ekstra && forslag.ekstra.spor) || [];
+  const harSpor = Array.isArray(spor) && spor.length > 1;
+  const sporRute = trip && (DB.mineRuter || []).find((x) => x.fraTur === trip.id);
   openSheet(`
     <h2>${trip ? "Ret tur" : "Ny tur"}</h2>
     <form id="f">
@@ -98,6 +101,12 @@ function editTrip(trip, routeId, forslag, efterGem) {
       </label>
       <label class="field">Km kørt<input name="km" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" title="Fx 88 eller 49,5" autocomplete="off" value="${esc(String(t.km).replace(".", ","))}" required></label>
       <label class="field">Noter<textarea name="noter" placeholder="Vejr, gode stop, hvem kørte med…">${esc(t.noter)}</textarea></label>
+      ${harSpor ? `<div class="spor-boks">
+        <div class="row">${ruteMini(spor, "#1c7ed6")}<div class="grow"><b>Dit GPS-spor</b><div class="muted">${spor.length} punkter</div></div></div>
+        ${sporRute ? `<a class="btn secondary block" href="#rute/${sporRute.id}" id="visSporRute">Vis ruten under Mine ruter ›</a>`
+          : trip ? `<button type="button" class="btn secondary block" id="gemSporRute">💾 Gem sporet som rute</button>`
+          : `<label class="spor-valg"><input type="checkbox" name="somRute" checked> Gem også sporet som rute under Mine ruter, så du kan køre den igen, dele den eller hente GPX</label>`}
+      </div>` : ""}
       <button class="btn block">Gem tur</button>
       ${trip ? `<button type="button" class="btn danger block" id="del">Slet tur</button>` : ""}
     </form>`, (s) => {
@@ -111,11 +120,16 @@ function editTrip(trip, routeId, forslag, efterGem) {
       if (!Array.isArray(DB.ture)) DB.ture = [];
       if (trip) Object.assign(trip, rec); else DB.ture.push(rec);
       let msg = "Tur gemt";
+      if (!trip && harSpor && f.somRute && f.somRute.checked) { gemTurSomRute(rec); msg = "Tur gemt – sporet ligger under Mine ruter"; }
       save(); closeSheet(); toast(msg);
       if (!trip) serviceTjekEfterTur();
       if (efterGem) { efterGem(rec); location.hash = "#ture"; }
       else if (location.hash.startsWith("#ture")) renderDagbog();
     };
+    const gs = $("#gemSporRute", s);
+    if (gs) gs.onclick = () => { const nr = gemTurSomRute(trip); closeSheet(); toast("Sporet er gemt under Mine ruter"); location.hash = "#rute/" + nr.id; };
+    const vs = $("#visSporRute", s);
+    if (vs) vs.onclick = () => closeSheet();
     const del = $("#del", s);
     if (del) del.onclick = async () => {
       if (!(await bekraeft("Slet denne tur?", "Slet"))) return;
@@ -125,6 +139,22 @@ function editTrip(trip, routeId, forslag, efterGem) {
   });
   // Ruteoversigten loader geometri asynkront; sikr at km-forslag findes
   if (routeId && !r?.km) loadGeometry().then(() => { const f = $("#f"); const x = findRoute(routeId); if (f && x && !f.km.value) f.km.value = x.km; });
+}
+
+// Et optaget GPS-spor gemt som egen rute (kan køres igen, deles og hentes som GPX)
+function gemTurSomRute(t) {
+  const fundet = (DB.mineRuter || []).find((x) => x.fraTur === t.id);
+  if (fundet) return fundet;
+  const line = t.spor, km = Math.round(Number(t.km) || linjeKm(line));
+  const rund = hav(line[0], line[line.length - 1]) < 0.5;
+  const navn = (t.titel || (t.rute && routeName(t.rute)) || "Min tur " + fmtDate(t.dato)).slice(0, 120);
+  const r = {
+    id: "tur-" + t.id, fraTur: t.id, egen: true, navn, km, min: t.minutter || Math.round(km / 60 * 60),
+    start: "Turens start", slut: rund ? "Samme sted (rundtur)" : "Turens slut", region: "", vejtype: [], stop: [], kilder: [], stats: null,
+    beskrivelse: `Optaget med GPS den ${fmtDate(t.dato)}.`, line, oprettet: today()
+  };
+  gemEgenRute(r);
+  return r;
 }
 
 /* ---------- Pakkelister ---------- */
