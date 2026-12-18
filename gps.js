@@ -84,7 +84,7 @@ window.addEventListener("mcgps-batch", () => { if (optag) { gemOptag(); visOptag
 function nytPunkt(p) {
   if (!optag || optag.pauseFra) return;
   const { latitude: lat, longitude: lon, accuracy } = p.coords;
-  sidsteFix = { acc: accuracy, t: Date.now() };
+  sidsteFix = { acc: accuracy, t: Date.now(), pos: accuracy <= 150 ? [lat, lon] : sidsteFix && sidsteFix.pos };
   if (accuracy > 50) { opdaterOptag(); return; } // for upræcist (fx lige efter start)
   const ny = [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, p.timestamp || Date.now()];
   const forrige = optag.pkt[optag.pkt.length - 1];
@@ -207,9 +207,15 @@ function renderOptag() {
     return;
   }
   const r = optag.rute ? findRoute(optag.rute) : null;
+  setHeader(r ? "Kør ruten" : "Optag tur", true);
   view.innerHTML = `
-    <div id="map" class="map small"></div>
-    ${r ? `<div class="pad" style="padding-bottom:0"><b>${esc(r.navn)}</b></div>` : ""}
+    <div id="map" class="map ${r ? "ride" : "small"}"></div>
+    ${r ? `<div class="card ride-info">
+      <div class="ride-navn">${esc(r.navn)}</div>
+      <div class="ride-frem"><div id="rideBar"></div></div>
+      <div class="ride-tal"><b id="rideKm">–</b><span id="rideRest"></span></div>
+      <div id="rideBesked" class="ride-besked">Venter på GPS…</div>
+    </div>` : ""}
     <div class="card">
       <div class="stats">
         <div><div class="stat" id="optKm">0,0</div><div class="muted">km</div></div>
@@ -228,11 +234,28 @@ function renderOptag() {
   $("#kasserOpt").onclick = kasserOptagelse;
   destroyMap();
   map = optagKort = makeMap($("#map"));
-  if (r && r.line) L.polyline(r.line, { color: "#868e96", weight: 4, opacity: 0.7, dashArray: "6 6" }).addTo(map);
-  optagLinje = L.polyline(optag.pkt.map(([a, b]) => [a, b]), { color: "#e8590c", weight: 5 }).addTo(map);
-  if (optag.pkt.length) map.setView(optag.pkt[optag.pkt.length - 1], 14);
+  rideRute = r && r.line ? r : null; rideFoelg = true; rideVejarbejde = [];
+  if (optag.pkt.length) map.setView(optag.pkt[optag.pkt.length - 1], r ? 15 : 14);
   else if (r && r.line) map.fitBounds(L.polyline(r.line).getBounds(), { padding: [20, 20] });
   else map.setView([56.6, 9.8], 9);
+  if (r && r.line) {
+    L.polyline(r.line, { color: "#e8590c", weight: 7, opacity: 0.85 }).addTo(map);
+    L.circleMarker(r.line[0], { radius: 7, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Start").addTo(map);
+  }
+  optagLinje = L.polyline(optag.pkt.map(([a, b]) => [a, b]), { color: r ? "#1971c2" : "#e8590c", weight: r ? 4 : 5, opacity: r ? 0.8 : 1 }).addTo(map);
+  ridePrik = L.circleMarker([0, 0], { radius: 9, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1, interactive: false });
+  if (r) {
+    // Flytter man selv kortet, holder det op med at følge; "Følg mig"-knappen tænder det igen
+    map.on("dragstart", () => { rideFoelg = false; const k = $("#rideFoelgBtn"); if (k) k.hidden = false; });
+    const knap = L.control({ position: "bottomright" });
+    knap.onAdd = () => { const b = L.DomUtil.create("button", "ride-foelg"); b.id = "rideFoelgBtn"; b.hidden = true; b.textContent = "◎ Følg mig";
+      L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); rideFoelg = true; b.hidden = true; visOptag(); }); return b; };
+    knap.addTo(map);
+    if (typeof hentVejarbejde === "function") hentVejarbejde().then((d) => {
+      rideVejarbejde = d.meldinger.map((x) => ({ x, p: paaRuten([x[0], x[1]], r.line, r.km) })).filter((o) => o.p.m <= 150).map((o) => ({ km: o.p.km, titel: o.x[3], spaerret: o.x[2] === "spaerret" }));
+      visOptag();
+    }).catch(() => {});
+  }
   if (!optag.pauseFra) startGps();
   visOptag();
 }
@@ -251,8 +274,41 @@ function visOptag() {
   if (optagLinje && map === optagKort) {
     const n = optagLinje.getLatLngs().length;
     for (let i = n; i < optag.pkt.length; i++) optagLinje.addLatLng(optag.pkt[i].slice(0, 2));
-    if (optag.pkt.length > n && optag.pkt.length) map.panTo(optag.pkt[optag.pkt.length - 1].slice(0, 2));
+    const pos = sidsteFix && sidsteFix.pos;
+    if (rideRute && pos) {
+      ridePrik.setLatLng(pos); if (!map.hasLayer(ridePrik)) ridePrik.addTo(map);
+      if (rideFoelg) map.setView(pos, Math.max(map.getZoom(), 15), { animate: true });
+    } else if (optag.pkt.length > n && optag.pkt.length) map.panTo(optag.pkt[optag.pkt.length - 1].slice(0, 2));
   }
+  visRideFremskridt();
+}
+
+/* ---------- Kør ruten: fremskridt langs ruten ----------
+   Ingen sving-for-sving-stemme (det kan en webapp ikke gøre pålideligt) – men kortet følger dig,
+   og appen siger til, hvis du er kommet væk fra ruten, og hvis der er vejarbejde forude. */
+let rideRute = null, rideFoelg = true, ridePrik = null, rideVejarbejde = [];
+function visRideFremskridt() {
+  const r = rideRute, pos = sidsteFix && sidsteFix.pos;
+  if (!r || !$("#rideKm") || !optag) return;
+  if (!pos) return;
+  const p = paaRuten(pos, r.line, r.km);
+  const tilbage = Math.max(0, r.km - p.km);
+  $("#rideBar").style.width = Math.min(100, (p.km / r.km) * 100).toFixed(1) + "%";
+  $("#rideKm").textContent = `Km ${Math.round(p.km)} af ${r.km}`;
+  $("#rideRest").textContent = tilbage < 0.5 ? "Du er ved målet 🏁" : `${kr(tilbage, tilbage < 10 ? 1 : 0)} km tilbage`;
+  let besked = "", type = "";
+  if (p.m > 150) {
+    besked = p.km < 0.3 && !optag.pkt.length
+      ? `Ruten starter ${p.m >= 1000 ? kr(p.m / 1000, 1) + " km" : Math.round(p.m) + " m"} herfra – kør hen til den grønne prik.`
+      : `⚠️ Du er ${p.m >= 1000 ? kr(p.m / 1000, 1) + " km" : Math.round(p.m / 10) * 10 + " m"} fra ruten. Kør tilbage mod den orange streg.`;
+    type = "advar";
+  } else {
+    const naeste = rideVejarbejde.filter((v) => v.km > p.km - 0.2 && v.km - p.km < 25).sort((a, b) => a.km - b.km)[0];
+    if (naeste) { besked = `${naeste.spaerret ? "⛔" : "🚧"} ${esc(naeste.titel)} om ${kr(Math.max(0, naeste.km - p.km), 1)} km`; type = "info"; }
+    else besked = "Du er på ruten 👍";
+  }
+  const el = $("#rideBesked");
+  el.innerHTML = besked; el.className = "ride-besked " + type;
 }
 
 // En optagelse i gang ved genstart fortsætter af sig selv

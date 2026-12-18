@@ -289,6 +289,11 @@ async function renderRute(id) {
   view.innerHTML = `
     <div id="map" class="map small"></div>
     ${r.egen ? `<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b>${r.importeret ? `<div class="muted">Importeret GPX · ligger kun på din telefon</div>` : ""}${r.delt && !gemt ? `<div class="muted">Delt med dig. Tryk "Gem rute" for at beholde den.</div>` : ""}</div>` : ""}
+    <button class="optag-stor" id="optagBtn">
+      <span class="optag-prik"></span>
+      <span class="grow"><b>${optag && !optag.slut && optag.rute === r.id ? "Fortsæt turen" : "Start ruten"}</b><span>Kør i appen med kort, din position og km tilbage</span></span>
+      <span class="pil">›</span>
+    </button>
     <div class="card">
       <div class="kv">
         <div>Længde</div><div>${r.km} km</div>
@@ -324,8 +329,7 @@ async function renderRute(id) {
     </div>
     ${window.mcNative ? "" : `<div class="center-link"><a href="#" id="beelineHelp">Hvorfor står Beeline ikke i delingsarket?</a></div>`}
     <div class="btn-row">
-      <button class="btn" id="optagBtn">▶︎ Kør turen med GPS</button>
-      <button class="btn secondary" id="logTripBtn">Log tur i dagbogen</button>
+      <button class="btn secondary block" id="logTripBtn">Log tur i dagbogen (uden GPS)</button>
     </div>
     <div id="undervejs"></div>
     <div class="section-title">Om ruten</div>
