@@ -247,7 +247,10 @@ async function visKategori(r, kat, under = "") {
   let steder;
   try { steder = (await stederFor(r, kat)).filter((s) => !under || s.type === under); }
   catch (e) {
-    list.innerHTML = `<div class="card">${e && e.message === "Mangler nøgle" ? "Stedsøgning er ikke sat op endnu." : "Kunne ikke hente steder lige nu – er du offline?"}
+    list.innerHTML = `<div class="card">${e && e.message === "Mangler nøgle" ? "Stedsøgning er ikke sat op endnu."
+      : e && /HTTP (401|403)/.test(e.message) ? "Stedsøgningen afviste appen (nøglen er ikke godkendt til denne adresse). Prøv igen senere."
+      : e && /HTTP/.test(e.message) ? "Stedsøgningen svarer ikke lige nu. Prøv igen om lidt."
+      : navigator.onLine ? "Kunne ikke hente steder lige nu. Prøv igen om lidt." : "Du er offline – steder kan kun hentes med internet."}
       <div class="btn-row" style="margin:10px 0 0"><a class="btn secondary" target="_blank" rel="noopener" href="${soegLink(K)}">Søg ${K.navn.toLowerCase()} i Kort</a></div></div>`;
     return;
   }
