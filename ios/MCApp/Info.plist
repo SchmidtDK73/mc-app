@@ -41,6 +41,7 @@
 	</array>
 	<key>WKAppBoundDomains</key>
 	<array>
+		<string>mcappen.dk</string>
 		<string>schmidtdk73.github.io</string>
 	</array>
 	<key>UILaunchScreen</key>

@@ -7,10 +7,10 @@ let APP_URL: URL = {
     // Kun test-udgaven: start med  -MCAPP_URL http://localhost:8790/  for at vise den lokale udgave
     if let s = UserDefaults.standard.string(forKey: "MCAPP_URL"), let u = URL(string: s) { return u }
     #endif
-    return URL(string: "https://schmidtdk73.github.io/mc-app/")!
+    return URL(string: "https://mcappen.dk/")!
 }()
 /// Den lokale testserver ligger ikke på et "app-bound" domæne (så er der ingen service worker).
-let TESTSERVER = APP_URL.host != "schmidtdk73.github.io"
+let TESTSERVER = APP_URL.host != "mcappen.dk"
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {

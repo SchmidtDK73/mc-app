@@ -101,7 +101,7 @@ function cirkelPunkter(start, radius, retning, n) {
 
 // Ruteberegning: Mapbox når der er en nøgle i config.js, ellers (eller ved fejl) OSRM's demo-server.
 // Begge svarer i samme format.
-// Mapbox-nøglen er låst til https://schmidtdk73.github.io/mc-app/, så hele adressen skal sendes som referer
+// Mapbox-nøglen er låst til appens adresser (https://mcappen.dk m.fl.), så hele adressen skal sendes som referer
 // (browsere sender ellers kun domænet).
 async function hentRute(base, coords, ekstra) {
   const res = await fetch(`${base}${coords}?overview=full&geometries=geojson&steps=true${ekstra}`,

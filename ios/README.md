@@ -1,6 +1,6 @@
 # MC-app til iPhone
 
-En lille iPhone-app, der viser den udgivne MC-app (https://schmidtdk73.github.io/mc-app/) i fuld skærm.
+En lille iPhone-app, der viser den udgivne MC-app (https://mcappen.dk/) i fuld skærm.
 Den bruger telefonens rigtige funktioner:
 
 - **GPS i baggrunden:** en optaget tur fortsætter, når skærmen slukkes, eller du bruger andre apps.
@@ -29,7 +29,7 @@ Projektet er lavet ud fra `project.yml`. Har du ændret den, så kør `xcodegen`
 1. Meld dig ind på developer.apple.com. Som privatperson vises dit navn som udgiver.
 2. Vælg dit betalte team under Signing & Capabilities. Ret evt. bundle-id'et `io.github.schmidtdk73.mcapp`.
 3. Opret appen i App Store Connect med:
-   - **Privatlivspolitik:** https://schmidtdk73.github.io/mc-app/privatliv.html
+   - **Privatlivspolitik:** https://mcappen.dk/privatliv.html
    - **Support-adresse:** fx https://github.com/SchmidtDK73/mc-app
    - **App Privacy:** "Placering – bruges i appen, ikke knyttet til dig, ikke til sporing".
    - **Kategori:** Navigation eller Rejser. **Aldersgrænse:** 4+.
