@@ -67,7 +67,7 @@ function filtered() {
 function fmtTid(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} t ${m} min` : `${m} min`; }
 
 let map = null;
-function destroyMap() { if (typeof stopPosition === "function") stopPosition(); if (map) { try { map.remove(); } catch {} map = null; } }
+function destroyMap() { document.body.classList.remove("kort-fuld"); if (typeof stopPosition === "function") stopPosition(); if (map) { try { map.remove(); } catch {} map = null; } }
 
 /* ---------- Værn mod Mapbox-regning ----------
    Mapbox har intet udgiftsloft, så appen holder selv sit forbrug (pr. telefon, pr. måned) langt under
@@ -117,8 +117,38 @@ function makeMap(el) {
     });
   }
   L.control.zoom({ position: "topright" }).addTo(m);
+  tilfoejFuldskaerm(m, el);
   if (typeof tilfoejPositionsknap === "function") tilfoejPositionsknap(m);
   return m;
+}
+
+/* ---------- Kortet i fuld skærm ----------
+   Knappen lægger kortet over hele skærmen (også over fanerne). På "Kør ruten" lægges
+   infokortet (km, beskeder) oven på kortet forneden. Tilbage-knappen eller ny side lukker igen. */
+const FULD_IKON = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z"/></svg>';
+const LUK_IKON = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 4h2v6H4V8h4V4Zm6 0h2v4h4v2h-6V4ZM4 14h6v6H8v-4H4v-2Zm10 0h6v2h-4v4h-2v-6Z"/></svg>';
+function saetFuldskaerm(m, el, til) {
+  el.classList.toggle("fuld", til);
+  document.body.classList.toggle("kort-fuld", til);
+  const b = el.querySelector(".fuld-knap");
+  if (b) { b.innerHTML = til ? LUK_IKON : FULD_IKON; b.setAttribute("aria-label", til ? "Luk fuld skærm" : "Vis kortet i fuld skærm"); }
+  const info = document.querySelector(".ride-info");
+  if (til && info) setTimeout(() => el.style.setProperty("--ride-h", info.offsetHeight + 16 + "px"), 30);
+  setTimeout(() => m.invalidateSize(), 50);
+}
+function tilfoejFuldskaerm(m, el) {
+  const Knap = L.Control.extend({
+    options: { position: "topright" },
+    onAdd() {
+      const b = L.DomUtil.create("button", "pos-knap fuld-knap");
+      b.type = "button"; b.innerHTML = FULD_IKON; b.setAttribute("aria-label", "Vis kortet i fuld skærm");
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b, "click", () => saetFuldskaerm(m, el, !el.classList.contains("fuld")));
+      return b;
+    }
+  });
+  new Knap().addTo(m);
+  m.on("unload", () => document.body.classList.remove("kort-fuld"));
 }
 
 function chipRow(name, options, allLabel) {
