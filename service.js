@@ -92,6 +92,7 @@ function renderService() {
         </div>
       </div>
       <button class="btn secondary block" id="kmBtn" style="margin-top:10px">Vælg mærke, model og km</button>
+      ${DB.bike.maerke && window.MC_SIDER && MC_SIDER[DB.bike.maerke] ? `<a class="btn secondary block maerke-link" target="_blank" rel="noopener" href="${MC_SIDER[DB.bike.maerke].url}">🌐 ${esc(MC_SIDER[DB.bike.maerke].tekst)} ›</a>` : ""}
     </div>
     <div class="section-title">Påmindelser</div>
     <div class="card">

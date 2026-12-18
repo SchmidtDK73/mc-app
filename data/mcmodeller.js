@@ -35,3 +35,26 @@ window.MC_MODELLER = {
     "Tracer 9", "Tracer 900", "FZ1", "FZ6", "Fazer 600", "XJ6", "XJR1300", "FJR1300", "Ténéré 700", "XT660Z Ténéré", "Super Ténéré 1200", "TDM 900",
     "Drag Star 650", "XV950", "TMAX", "XMAX 300", "NMAX 125"]
 };
+
+// Mærkernes officielle sider (dansk side, hvor den findes). Tjekket 18. dec. 2026 – åbner i browseren.
+window.MC_SIDER = {
+  "Aprilia": { url: "https://www.aprilia.com/", tekst: "Aprilia – officiel side" },
+  "Benelli": { url: "https://www.benelli.com/", tekst: "Benelli – officiel side" },
+  "BMW": { url: "https://www.bmw-motorrad.dk/en/service/manuals/service-overview.html", tekst: "BMW Motorrad – service og vejledninger" },
+  "CFMoto": { url: "https://cfmoto.dk/", tekst: "CFMoto Danmark" },
+  "Ducati": { url: "https://www.ducati.com/", tekst: "Ducati – officiel side" },
+  "Harley-Davidson": { url: "https://www.harley-davidson.com/dk/da/index.html", tekst: "Harley-Davidson Danmark" },
+  "Honda": { url: "https://www.honda-mc.dk/", tekst: "Honda MC Danmark" },
+  "Husqvarna": { url: "https://www.husqvarna-motorcycles.com/", tekst: "Husqvarna Motorcycles – officiel side" },
+  "Indian": { url: "https://www.indianmotorcycle.dk/", tekst: "Indian Motorcycle Danmark" },
+  "Kawasaki": { url: "https://www.kawasaki.dk/", tekst: "Kawasaki Danmark" },
+  "KTM": { url: "https://www.ktm.com/", tekst: "KTM – officiel side" },
+  "Moto Guzzi": { url: "https://www.motoguzzi.com/", tekst: "Moto Guzzi – officiel side" },
+  "MV Agusta": { url: "https://www.mvagusta.com/", tekst: "MV Agusta – officiel side" },
+  "Piaggio": { url: "https://www.piaggio.com/", tekst: "Piaggio – officiel side" },
+  "Royal Enfield": { url: "https://www.royalenfield.com/", tekst: "Royal Enfield – officiel side" },
+  "Suzuki": { url: "https://suzuki-mc.dk/", tekst: "Suzuki MC Danmark" },
+  "Triumph": { url: "https://www.triumphmotorcycles.dk/", tekst: "Triumph Danmark" },
+  "Vespa": { url: "https://www.vespa.com/", tekst: "Vespa – officiel side" },
+  "Yamaha": { url: "https://www.yamaha-motor.eu/dk/da/home/", tekst: "Yamaha Danmark" }
+};
