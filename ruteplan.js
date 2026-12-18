@@ -519,6 +519,14 @@ async function delRute(r) {
   catch { prompt("Kopiér linket:", url); }
 }
 
+// Kun tal fra et delt link må komme ind i statistikken (linket kan være lavet af hvem som helst)
+function rensStats(st) {
+  if (!st || typeof st !== "object") return null;
+  const tal = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v));
+  const r = { sving: tal(st.sving) ?? 0, stigning: tal(st.stigning), smaa: tal(st.smaa) ?? 0, grus: tal(st.grus) };
+  return r;
+}
+
 function deltRute(data) {
   try {
     const d = JSON.parse(fraB64url(data));
@@ -529,7 +537,7 @@ function deltRute(data) {
       id: "delt-" + h.toString(36), egen: true, delt: true, navn: String(d.n || "Delt rute").slice(0, 120),
       km: Number(d.k) || Math.round(linjeKm(line)), min: Number(d.m) || Math.round(linjeKm(line) * 1.3),
       start: String(d.s || ""), slut: String(d.e || ""), region: "", vejtype: [], stop: [], kilder: [],
-      beskrivelse: String(d.b || "Rute delt af en ven."), stats: d.st && typeof d.st === "object" ? d.st : null,
+      beskrivelse: String(d.b || "Rute delt af en ven."), stats: rensStats(d.st),
       line, oprettet: today()
     };
   } catch { return null; }

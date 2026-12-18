@@ -220,7 +220,7 @@ function initUndervejs(r) {
   uvLayer = null; // kortet er nyt
   soegMidt = r.line[Math.floor(r.line.length / 2)];
   // Vis stop med position som markører
-  r.stop.filter((s) => s.pos).forEach((s) => L.marker(s.pos, { icon: L.divIcon({ className: "uv-pin stop", html: "📍", iconSize: [30, 30] }) }).bindTooltip(s.navn).addTo(map));
+  r.stop.filter((s) => s.pos).forEach((s) => L.marker(s.pos, { icon: L.divIcon({ className: "uv-pin stop", html: "📍", iconSize: [30, 30] }) }).bindTooltip(esc(s.navn)).addTo(map));
   box.innerHTML = `
     <div class="section-title">Find undervejs</div>
     <div class="chips" id="uvChips">${Object.entries(KATEGORIER).map(([k, v]) => `<button class="chip" data-kat="${k}">${v.ikon} ${v.navn}</button>`).join("")}</div>
@@ -254,7 +254,7 @@ async function visKategori(r, kat, under = "") {
   if (!$("#uvList") || !view.querySelector(`#uvChips .chip.on[data-kat="${kat}"]`)) return; // brugeren har valgt noget andet
   if (uvLayer) uvLayer.remove();
   const ikon = (s) => (s.type && K0.under && K0.under[s.type] ? K0.under[s.type].ikon : K.ikon);
-  uvLayer = L.layerGroup(steder.map((s) => L.marker(s.pos, { icon: L.divIcon({ className: "uv-pin", html: ikon(s), iconSize: [30, 30] }) }).bindTooltip(s.navn || K.ental))).addTo(map);
+  uvLayer = L.layerGroup(steder.map((s) => L.marker(s.pos, { icon: L.divIcon({ className: "uv-pin", html: ikon(s), iconSize: [30, 30] }) }).bindTooltip(esc(s.navn || K.ental)))).addTo(map);
   list.innerHTML = steder.length ? steder.slice(0, 40).map((s, i) => `
     <div class="card">
       <div class="row tap" data-info="${i}">

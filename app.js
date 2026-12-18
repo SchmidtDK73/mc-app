@@ -426,8 +426,8 @@ async function renderRute(id) {
   destroyMap();
   map = makeMap($("#map"));
   const pl = L.polyline(r.line, { color: "#e8590c", weight: 5 }).addTo(map);
-  L.circleMarker(r.line[0], { radius: 8, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Start: " + r.start).addTo(map);
-  L.circleMarker(r.line[r.line.length - 1], { radius: 8, color: "#fff", weight: 3, fillColor: "#c92a2a", fillOpacity: 1 }).bindTooltip("Slut: " + r.slut).addTo(map);
+  L.circleMarker(r.line[0], { radius: 8, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Start: " + esc(r.start)).addTo(map);
+  L.circleMarker(r.line[r.line.length - 1], { radius: 8, color: "#fff", weight: 3, fillColor: "#c92a2a", fillOpacity: 1 }).bindTooltip("Slut: " + esc(r.slut)).addTo(map);
   map.fitBounds(pl.getBounds(), { padding: [20, 20] });
   initUndervejs(r);
   initVejarbejde(r);
