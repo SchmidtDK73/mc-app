@@ -338,23 +338,12 @@ async function renderRuter() {
 
   destroyMap();
   map = makeMap($("#map"));
-  // Kortet viser kun de ruter, der matcher filtrene (ingen match = tomt Danmarkskort)
-  const group = L.featureGroup();
-  list.forEach((r) => {
-    const pl = L.polyline(r.line, { color: COLORS[ROUTES.indexOf(r) % COLORS.length], weight: 5, opacity: 0.9 });
-    pl.bindTooltip(r.navn);
-    pl.on("click", () => { location.hash = "#rute/" + r.id; });
-    group.addLayer(pl);
-  });
-  // Udsnittet sættes, før lagene lægges på kortet
+  // Ingen ruter på oversigtskortet – en rute vises først, når den er valgt
   if (naer) {
-    // Vis positionen og de nærmeste ruter
     const b = L.latLngBounds([minPos, minPos]);
     list.slice(0, 3).forEach((r) => r.line.forEach((p) => b.extend(p)));
     map.fitBounds(b, { padding: [20, 20] });
-  } else if (list.length) map.fitBounds(group.getBounds(), { padding: [20, 20] });
-  else map.fitBounds([[54.55, 8.07], [57.75, 12.69]]);
-  group.addTo(map);
+  } else map.fitBounds([[54.55, 8.07], [57.75, 12.69]]);
   if (naer) L.circleMarker(minPos, { radius: 8, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1 }).bindTooltip("Du er her").addTo(map);
 }
 
