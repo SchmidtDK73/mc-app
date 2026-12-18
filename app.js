@@ -290,9 +290,10 @@ async function renderRuter() {
   view.innerHTML = `
     <div id="map" class="map"></div>
     ${typeof naerHTML === "function" ? naerHTML() : ""}
-    ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<div class="section-title">Træf og messer</div>
-    <a class="card linkcard arr-teaser" href="#arrangementer">
-      <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>${esc(a.navn)}</b><div class="muted">${esc(datoTekst(a))} · se alle ${kommendeArrangementer().length}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
+    ${typeof ARR_TYPER !== "undefined" ? Object.entries(ARR_TYPER).map(([type, T]) => { const l = kommendeArrangementer(type); return `<div class="section-title">${T.navn}</div>
+    ${l.length ? `<a class="card linkcard arr-teaser" href="#arrangementer/${type}">
+      <div class="row"><span style="font-size:26px">${T.ikon}</span><div class="grow"><b>${esc(l[0].navn)}</b><div class="muted">${esc(datoTekst(l[0]))}${l.length > 1 ? ` · se alle ${l.length}` : ""}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`
+      : `<div class="card muted">${T.tom}</div>`}`; }).join("") : ""}
     ${mine.length ? `<div class="section-title">Mine ruter</div>
     ${mine.map((r) => `
       <a class="card linkcard" href="#rute/${r.id}">
@@ -607,7 +608,7 @@ function route() {
   else if (h === "optag") renderOptag();
   else if (h.startsWith("rute/")) renderRute(h.slice(5));
   else if (h.startsWith("delt/")) visDeltRute(h.slice(5));
-  else if (h === "arrangementer") { destroyMap(); renderArrangementer(); }
+  else if (h === "arrangementer" || h.startsWith("arrangementer/")) { destroyMap(); renderArrangementer(h.split("/")[1]); }
   else if (tab === "service") { destroyMap(); renderService(); }
   else if (tab === "ture") { destroyMap(); renderTure(h.split("/").slice(1)); }
   else renderRuter();

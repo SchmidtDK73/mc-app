@@ -4,9 +4,11 @@
    Hvert arrangement kan lægges i telefonens kalender (.ics) eller åbnes i Kort. */
 const MDR = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
 
-function kommendeArrangementer() {
+const ARR_TYPER = { traef: { navn: "Træf", ikon: "🏍️", tom: "Ingen kommende træf i kalenderen lige nu." }, messe: { navn: "Messer", ikon: "🎪", tom: "Ingen kommende messer i kalenderen lige nu." } };
+
+function kommendeArrangementer(type) {
   const idag = today();
-  return (window.ARRANGEMENTER || []).filter((a) => a.til >= idag).sort((a, b) => a.fra.localeCompare(b.fra));
+  return (window.ARRANGEMENTER || []).filter((a) => a.til >= idag && (!type || (a.type || "traef") === type)).sort((a, b) => a.fra.localeCompare(b.fra));
 }
 
 function datoTekst(a) {
@@ -15,9 +17,10 @@ function datoTekst(a) {
   return `${f.getDate()}.${f.getMonth() === t.getMonth() ? "" : " " + MDR[f.getMonth()]}–${t.getDate()}. ${MDR[t.getMonth()]} ${t.getFullYear()}`;
 }
 
-function renderArrangementer() {
-  setHeader("Træf og messer", true);
-  const liste = kommendeArrangementer();
+function renderArrangementer(type) {
+  if (!ARR_TYPER[type]) type = "";
+  setHeader(type ? ARR_TYPER[type].navn : "Træf og messer", true);
+  const liste = kommendeArrangementer(type);
   view.innerHTML = `
     ${liste.length ? liste.map((a) => {
       const f = new Date(a.fra + "T12:00:00");
@@ -36,8 +39,8 @@ function renderArrangementer() {
         </div>
         <div class="muted" style="font-size:12px;margin-top:8px">Kilde: <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(a.kilde)}</a> – tjek altid arrangørens side før du kører.</div>
       </div>`;
-    }).join("") : `<div class="empty">Ingen kommende arrangementer i kalenderen lige nu.</div>`}
-    <p class="muted pad">Kalenderen viser kun arrangementer, hvor datoen er bekræftet af arrangøren. Kender du et træf, der mangler, så sig til.</p>`;
+    }).join("") : `<div class="empty">${type ? ARR_TYPER[type].tom : "Ingen kommende arrangementer i kalenderen lige nu."}</div>`}
+    <p class="muted pad">Kalenderen viser kun arrangementer, hvor datoen er bekræftet af arrangøren. Kender du ${type === "messe" ? "en messe" : "et træf"}, der mangler, så sig til.</p>`;
   view.querySelectorAll("[data-ics]").forEach((b) => (b.onclick = () => arrangementIcs(liste.find((a) => a.id === b.dataset.ics))));
 }
 
