@@ -129,6 +129,7 @@ document.addEventListener("visibilitychange", () => {
 function startOptagelse(ruteId) {
   if (!navigator.geolocation) { toast("Denne telefon har ikke GPS i browseren"); return; }
   optag = { start: Date.now(), rute: ruteId || "", pkt: [], km: 0, gabKm: 0, pauseMs: 0, pauseFra: null };
+  if (typeof nulstilRideTil === "function") nulstilRideTil();
   gemOptag(); startGps();
   if (location.hash === "#optag") renderOptag(); else location.hash = "#optag";
 }
@@ -234,7 +235,9 @@ function renderOptag() {
   $("#kasserOpt").onclick = kasserOptagelse;
   destroyMap();
   map = optagKort = makeMap($("#map"));
-  rideRute = r && r.line ? r : null; rideFoelg = true; rideVejarbejde = [];
+  const nyRute = r && r.line ? r : null;
+  if (!nyRute || !rideRute || nyRute.id !== rideRute.id) { rideTil = null; ridePaaRuten = false; rideTilSidst = 0; }
+  rideRute = nyRute; rideFoelg = true; rideVejarbejde = []; rideTilLag = null;
   if (optag.pkt.length) map.setView(optag.pkt[optag.pkt.length - 1], r ? 15 : 14);
   else if (r && r.line) map.fitBounds(L.polyline(r.line).getBounds(), { padding: [20, 20] });
   else map.setView([56.6, 9.8], 9);
@@ -243,6 +246,7 @@ function renderOptag() {
     L.circleMarker(r.line[0], { radius: 7, color: "#fff", weight: 3, fillColor: "#2f9e44", fillOpacity: 1 }).bindTooltip("Start").addTo(map);
   }
   optagLinje = L.polyline(optag.pkt.map(([a, b]) => [a, b]), { color: r ? "#1971c2" : "#e8590c", weight: r ? 4 : 5, opacity: r ? 0.8 : 1 }).addTo(map);
+  if (rideTil && nyRute) rideTilLag = L.polyline(rideTil.line, { color: "#7048e8", weight: 6, opacity: 0.9, dashArray: "1 10", lineCap: "round" }).addTo(map);
   ridePrik = L.circleMarker([0, 0], { radius: 9, color: "#fff", weight: 3, fillColor: "#1971c2", fillOpacity: 1, interactive: false });
   if (r) {
     // Flytter man selv kortet, holder det op med at følge; "Følg mig"-knappen tænder det igen
@@ -287,21 +291,76 @@ function visOptag() {
    Ingen sving-for-sving-stemme (det kan en webapp ikke gøre pålideligt) – men kortet følger dig,
    og appen siger til, hvis du er kommet væk fra ruten, og hvis der er vejarbejde forude. */
 let rideRute = null, rideFoelg = true, ridePrik = null, rideVejarbejde = [];
+// Vejen ud til ruten (fra hvor man står til start – eller tilbage til ruten, hvis man er kommet væk)
+let rideTil = null, rideTilLag = null, rideTilHenter = false, rideTilSidst = 0, ridePaaRuten = false;
+
+function nulstilRideTil() {
+  rideTil = null; ridePaaRuten = false; rideTilHenter = false; rideTilSidst = 0;
+  if (rideTilLag && map && map.hasLayer(rideTilLag)) map.removeLayer(rideTilLag);
+  rideTilLag = null;
+}
+
+async function hentVejTilRuten(pos, p) {
+  const r = rideRute;
+  if (!r || rideTilHenter || Date.now() - rideTilSidst < 45000) return;
+  // Før man har været på ruten: kør til start. Bagefter: tilbage til nærmeste punkt på ruten.
+  const maal = ridePaaRuten ? r.line[Math.min(r.line.length - 1, p.i)] : r.line[0];
+  if (rideTil && rideTil.maal === maal && afstandTilLinje(pos, rideTil.line) < 0.25) return; // stadig på den beregnede vej
+  rideTilHenter = true; rideTilSidst = Date.now();
+  try {
+    const res = await osrmRute([pos, maal]);
+    if (rideRute !== r) return;
+    rideTil = { maal, line: res.line, km: res.km, min: res.min, tilStart: !ridePaaRuten };
+    if (rideTilLag && map.hasLayer(rideTilLag)) map.removeLayer(rideTilLag);
+    rideTilLag = L.polyline(res.line, { color: "#7048e8", weight: 6, opacity: 0.9, dashArray: "1 10", lineCap: "round" }).addTo(map);
+  } catch { rideTil = null; }
+  finally { rideTilHenter = false; visRideFremskridt(); }
+}
+
+// Mindste afstand (km) fra et punkt til en linje (groft, punkt-til-punkt er nok her)
+function afstandTilLinje(pos, line) {
+  let min = Infinity;
+  for (let i = 0; i < line.length; i += Math.max(1, Math.floor(line.length / 300))) min = Math.min(min, hav(pos, line[i]));
+  return min;
+}
+
+// Restafstand ad den beregnede vej, målt fra nærmeste punkt på den
+function tilbageAfVej(pos) {
+  if (!rideTil) return null;
+  const p = paaRuten(pos, rideTil.line, rideTil.km);
+  return { km: Math.max(0, rideTil.km - p.km), min: Math.max(1, Math.round(rideTil.min * (1 - p.km / (rideTil.km || 1)))) };
+}
 function visRideFremskridt() {
   const r = rideRute, pos = sidsteFix && sidsteFix.pos;
   if (!r || !$("#rideKm") || !optag) return;
   if (!pos) return;
   const p = paaRuten(pos, r.line, r.km);
-  const tilbage = Math.max(0, r.km - p.km);
-  $("#rideBar").style.width = Math.min(100, (p.km / r.km) * 100).toFixed(1) + "%";
-  $("#rideKm").textContent = `Km ${Math.round(p.km)} af ${r.km}`;
-  $("#rideRest").textContent = tilbage < 0.5 ? "Du er ved målet 🏁" : `${kr(tilbage, tilbage < 10 ? 1 : 0)} km tilbage`;
   let besked = "", type = "";
-  if (p.m > 150) {
-    besked = p.km < 0.3 && !optag.pkt.length
-      ? `Ruten starter ${p.m >= 1000 ? kr(p.m / 1000, 1) + " km" : Math.round(p.m) + " m"} herfra – kør hen til den grønne prik.`
-      : `⚠️ Du er ${p.m >= 1000 ? kr(p.m / 1000, 1) + " km" : Math.round(p.m / 10) * 10 + " m"} fra ruten. Kør tilbage mod den orange streg.`;
-    type = "advar";
+  // Før start regnes man først "på ruten" tæt ved starten (ellers kunne man hoppe ind midt på en rundtur)
+  const vedRuten = p.m <= 150 && (ridePaaRuten || p.km < 2 || hav(pos, r.line[0]) < 0.3);
+  if (vedRuten && !ridePaaRuten) { ridePaaRuten = true; }
+  const koert = ridePaaRuten ? p.km : 0, tilbage = Math.max(0, r.km - koert);
+  $("#rideBar").style.width = Math.min(100, (koert / r.km) * 100).toFixed(1) + "%";
+  $("#rideKm").textContent = `Km ${Math.round(koert)} af ${r.km}`;
+  $("#rideRest").textContent = !ridePaaRuten ? "Ikke startet" : tilbage < 0.5 ? "Du er ved målet 🏁" : `${kr(tilbage, tilbage < 10 ? 1 : 0)} km tilbage`;
+  if (vedRuten && rideTil) { rideTil = null; if (rideTilLag && map.hasLayer(rideTilLag)) map.removeLayer(rideTilLag); rideTilLag = null; rideTilSidst = 0; }
+  if (!vedRuten) {
+    if (!ridePaaRuten || p.m > 250) hentVejTilRuten(pos, p); // undervejs: først en ny vej, når man er et stykke væk (GPS-udsving)
+    const afst = ridePaaRuten ? p.m / 1000 : hav(pos, r.line[0]);
+    const tekstAfst = afst >= 1 ? kr(afst, 1) + " km" : Math.round(afst * 100) * 10 + " m";
+    const vej = tilbageAfVej(pos);
+    const maal = ridePaaRuten ? r.line[Math.min(r.line.length - 1, p.i)] : r.line[0];
+    const kort = `<a class="ride-kortlink" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${maal[0]},${maal[1]}&dirflg=d">Vej med stemme i Kort ›</a>`;
+    if (!ridePaaRuten) {
+      besked = vej ? `🟣 Kør ud til ruten: ${kr(vej.km, vej.km < 10 ? 1 : 0)} km (ca. ${fmtTid(vej.min)}). Følg den lilla prikkede streg til den grønne prik.`
+        : rideTilHenter ? `Ruten starter ${tekstAfst} herfra. Finder vejen derud…` : `Ruten starter ${tekstAfst} herfra – kør hen til den grønne prik.`;
+      type = "info";
+    } else {
+      besked = vej ? `⚠️ Du er kommet væk fra ruten. Følg den lilla prikkede streg tilbage: ${kr(vej.km, vej.km < 10 ? 1 : 0)} km.`
+        : `⚠️ Du er ${tekstAfst} fra ruten. ${rideTilHenter ? "Finder vejen tilbage…" : "Kør tilbage mod den orange streg."}`;
+      type = "advar";
+    }
+    besked += `<div>${kort}</div>`;
   } else {
     const naeste = rideVejarbejde.filter((v) => v.km > p.km - 0.2 && v.km - p.km < 25).sort((a, b) => a.km - b.km)[0];
     if (naeste) { besked = `${naeste.spaerret ? "⛔" : "🚧"} ${esc(naeste.titel)} om ${kr(Math.max(0, naeste.km - p.km), 1)} km`; type = "info"; }
