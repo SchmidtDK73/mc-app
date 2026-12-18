@@ -509,6 +509,7 @@ function delLink(r) {
 }
 
 async function delRute(r) {
+  if (r.importeret) { toast("Importerede ruter kan ikke deles med link"); return; }
   if (r.egen && r.start === "Min position" && !confirm("Ruten starter ved din position. Den, du deler med, kan se hvor ruten starter. Del alligevel?")) return;
   const url = delLink(r), tekst = `${r.navn} (${r.km} km) – åbn ruten i MC-appen:`;
   try {

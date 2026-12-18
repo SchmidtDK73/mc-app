@@ -225,6 +225,7 @@ async function renderRuter() {
   view.innerHTML = `
     <div id="map" class="map"></div>
     <div class="btn-row"><a class="btn block" href="#ny-rute">＋ Lav min egen rute</a></div>
+    <div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="importGpxBtn">📂 Importér GPX-fil</button></div>
     ${typeof kommendeArrangementer === "function" && kommendeArrangementer().length ? (() => { const a = kommendeArrangementer()[0]; return `<a class="card linkcard arr-teaser" href="#arrangementer">
       <div class="row"><span style="font-size:26px">📅</span><div class="grow"><b>Træf og messer</b><div class="muted">Næste: ${esc(a.navn)}, ${esc(datoTekst(a))}</div></div><span class="muted" style="font-size:22px">›</span></div></a>`; })() : ""}
     ${mine.length ? `<div class="section-title">Mine ruter</div>
@@ -252,6 +253,7 @@ async function renderRuter() {
   `;
 
   $("#filterKnap").onclick = aabnFiltre;
+  $("#importGpxBtn").onclick = importerGpx;
   $("#naerKnap").onclick = () => { if (filters.naer) { filters.naer = false; opdaterFiltre(); } else hentMinPos(false); };
   view.querySelectorAll("[data-ryd]").forEach((b) => (b.onclick = () => { filters[b.dataset.ryd] = ""; opdaterFiltre(); }));
   view.querySelectorAll("[data-route]").forEach((b) => b.addEventListener("click", () => { location.hash = "#rute/" + b.dataset.route; }));
@@ -282,11 +284,11 @@ async function renderRute(id) {
   await loadGeometry();
   const r = findRoute(id);
   if (!r) { location.hash = "#ruter"; return; }
-  setHeader(r.egen ? (r.delt ? "Delt rute" : "Min rute") : r.navn, true);
+  setHeader(r.egen ? (r.delt ? "Delt rute" : r.importeret ? "Importeret rute" : "Min rute") : r.navn, true);
   const gemt = r.egen && (DB.mineRuter || []).some((x) => x.id === r.id);
   view.innerHTML = `
     <div id="map" class="map small"></div>
-    ${r.egen ? `<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b>${r.delt && !gemt ? `<div class="muted">Delt med dig. Tryk "Gem rute" for at beholde den.</div>` : ""}</div>` : ""}
+    ${r.egen ? `<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b>${r.importeret ? `<div class="muted">Importeret GPX · ligger kun på din telefon</div>` : ""}${r.delt && !gemt ? `<div class="muted">Delt med dig. Tryk "Gem rute" for at beholde den.</div>` : ""}</div>` : ""}
     <div class="card">
       <div class="kv">
         <div>Længde</div><div>${r.km} km</div>
@@ -314,10 +316,10 @@ async function renderRute(id) {
     </div>
     ${r.egen ? `<div class="btn-row">
       ${gemt ? `<button class="btn danger" id="delRouteBtn">Slet rute</button>` : `<button class="btn" id="saveRouteBtn">Gem rute</button>`}
-      <a class="btn secondary" href="#ny-rute">Lav en ny</a>
+      ${r.importeret ? "" : `<a class="btn secondary" href="#ny-rute">Lav en ny</a>`}
     </div>` : ""}
     <div class="btn-row">
-      <button class="btn secondary" id="delLinkBtn">🔗 Del ruten</button>
+      ${r.importeret ? "" : `<button class="btn secondary" id="delLinkBtn">🔗 Del ruten</button>`}
       <button class="btn secondary" id="gpxEksportBtn">⬇︎ GPX-fil</button>
     </div>
     ${window.mcNative ? "" : `<div class="center-link"><a href="#" id="beelineHelp">Hvorfor står Beeline ikke i delingsarket?</a></div>`}
@@ -339,7 +341,7 @@ async function renderRute(id) {
   $("#gpxBtn").addEventListener("click", () => (window.mcNative ? downloadGpx(r) : beelineHjaelp(r)));
   // Samme fil – på iPhone åbner delingsarket, hvor "Gem i Filer" eller en anden GPS-app kan vælges
   $("#gpxEksportBtn").addEventListener("click", () => downloadGpx(r));
-  $("#delLinkBtn").addEventListener("click", () => delRute(r));
+  if ($("#delLinkBtn")) $("#delLinkBtn").addEventListener("click", () => delRute(r));
   if ($("#beelineHelp")) $("#beelineHelp").addEventListener("click", (e) => { e.preventDefault(); beelineHjaelp(r); });
   $("#logTripBtn").addEventListener("click", () => editTrip(null, r.id));
   $("#optagBtn").addEventListener("click", () => {
