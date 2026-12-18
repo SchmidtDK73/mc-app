@@ -92,8 +92,8 @@ function renderService() {
         </div>
       </div>
       <button class="btn secondary block" id="kmBtn" style="margin-top:10px">Vælg mærke, model og km</button>
-      ${DB.bike.maerke && window.MC_SIDER && MC_SIDER[DB.bike.maerke] ? `<a class="btn secondary block maerke-link" target="_blank" rel="noopener" href="${MC_SIDER[DB.bike.maerke].url}">🌐 ${esc(MC_SIDER[DB.bike.maerke].tekst)} ›</a>` : ""}
     </div>
+    ${typeof vaerkstedHTML === "function" ? vaerkstedHTML() : ""}
     <div class="section-title">Påmindelser</div>
     <div class="card">
       <ul class="stops">${p.map((r) => `
@@ -114,8 +114,7 @@ function renderService() {
           ${e.note ? `<div class="muted clamp">${esc(e.note)}</div>` : ""}
         </div><span class="muted" style="font-size:22px">›</span></div>
       </button>`).join("") : `<div class="empty">Ingen service registreret endnu. Du kan også skrive ældre service ind med den dato og km, de blev lavet.</div>`}
-    <p class="muted pad">Intervallerne er typiske værdier. Følg altid instruktionsbogen til din motorcykel – ret intervallerne, så de passer.</p>
-    ${typeof vaerkstedHTML === "function" ? vaerkstedHTML() : ""}`;
+    <p class="muted pad">Intervallerne er typiske værdier. Følg altid instruktionsbogen til din motorcykel – ret intervallerne, så de passer.</p>`;
   if (typeof vaerkBind === "function") vaerkBind();
   $("#kmBtn").onclick = retKm;
   $("#nyService").onclick = () => retService(null);

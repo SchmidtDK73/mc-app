@@ -561,4 +561,3 @@ body.nav-aaben { overflow: hidden; }
 /* Værksteder i nærheden */
 .vaerk-knapper { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .vaerk-knapper .btn { margin: 0; padding: 9px 12px; font-size: 14px; flex: 1 1 auto; }
-.maerke-link { margin-top: 8px; }
