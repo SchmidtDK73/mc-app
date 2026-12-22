@@ -1,0 +1,16 @@
+{
+  "name": "MC-app",
+  "short_name": "MC-app",
+  "description": "MC-ruter i Danmark, MC-vejr og kørselsdagbog",
+  "lang": "da",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f26322",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

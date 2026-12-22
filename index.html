@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MC-app</title>
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MC-app">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="back hidden" id="backBtn" aria-label="Tilbage">‹</button>
+    <h1 id="title">Ruter</h1>
+    <span class="offline hidden" id="offlineBadge">Offline</span>
+  </header>
+
+  <main id="view"></main>
+
+  <nav class="tabbar">
+    <button data-tab="ruter" class="active">
+      <svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 2.2 6 2v11.6l-6-2V6.2Z"/></svg>
+      <span>Ruter</span>
+    </button>
+    <button data-tab="service">
+      <svg viewBox="0 0 24 24"><path d="M21.7 18.6 13.4 10.3a5.5 5.5 0 0 0-7-7.1l3.4 3.4-2.8 2.8-3.4-3.4a5.5 5.5 0 0 0 7.1 7l8.3 8.3a1 1 0 0 0 1.4 0l1.3-1.3a1 1 0 0 0 0-1.4Z"/></svg>
+      <span>Service</span>
+    </button>
+    <button data-tab="ture">
+      <svg viewBox="0 0 24 24"><path d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h11V4H6Zm2 3h7v2H8V7Zm0 4h7v2H8v-2Zm0 4h4v2H8v-2Z"/></svg>
+      <span>Ture</span>
+    </button>
+  </nav>
+
+  <div class="sheet-backdrop hidden" id="sheetBackdrop"></div>
+  <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true"></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/arrangementer.js"></script>
+  <script src="app.js"></script>
+  <script src="vejr.js"></script>
+  <script src="ture.js"></script>
+  <script src="data/mcmodeller.js"></script>
+  <script src="service.js"></script>
+  <script src="vaerksted.js"></script>
+  <script src="ruteplan.js"></script>
+  <script src="naer.js"></script>
+  <script src="config.js"></script>
+  <script src="undervejs.js"></script>
+  <script src="vejarbejde.js"></script>
+  <script src="saltning.js"></script>
+  <script src="arrangementer.js"></script>
+  <script src="importgpx.js"></script>
+  <script src="gps.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
