@@ -13,8 +13,7 @@ const NAER_KEY="mcapp.naerRundture";const NAER_LAENGDER=[50,100,150];let naerFor
       ${ture.length&&!naerArbejder&&u!==naerUnderlag?`<div class="card muted">Turene herunder er lavet med "${NAER_UNDERLAG.find(([k])=>k===u)[1]}". Tryk "Nye forslag" for at lave dem med "${NAER_UNDERLAG.find(([k])=>k===naerUnderlag)[1]}".</div>`:""}
       ${ture.map(naerKort).join("")}
       ${mangler.map(km=>`<div class="card naer-vent"><div class="row"><span class="rute-mini naer-spin"></span><div class="grow"><b>Ca. ${km} km</b><div class="muted">${esc(naerStatus||"Beregner…")}</div></div></div></div>`).join("")}
-      ${!ture.length&&!naerArbejder?`<div class="card"><p style="margin-top:0">Appen lægger tre rundture ad snoede veje fra der, hvor du står: ca. 50, 100 og 150 km.</p>
-        <button class="btn block" id="naerStart">📍 Find rundture fra hvor jeg står</button></div>`:""}
+      ${!ture.length&&!naerArbejder?`<button type="button" class="optag-stor naer-start" id="naerStart"><span class="grow"><b>Find rundture her</b><span>Snoede ture på 50, 100 og 150 km</span></span><span class="pil">›</span></button>`:""}
       ${naerFejl?`<div class="card naer-fejl">${esc(naerFejl)}</div>`:""}
       ${ture.length&&!naerArbejder?`<div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="naerNy">🔄 Nye forslag fra hvor jeg står</button></div>
         <p class="muted pad" style="margin-top:0;font-size:13px">Lavet kl. ${hvornaar}. Ruterne er beregnet automatisk på OpenStreetMap-veje og kender ikke vejarbejde eller lukkede veje – tjek ruten før du kører.</p>`:""}
