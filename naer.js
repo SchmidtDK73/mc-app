@@ -9,7 +9,7 @@ const NAER_KEY="mcapp.naerRundture";const NAER_LAENGDER=[50,100,150];let naerFor
       <div class="segment naer-underlag" role="group" aria-label="Vejbelægning">
         ${NAER_UNDERLAG.map(([k,navn])=>`<button type="button" data-u="${k}" class="${k===naerUnderlag?"on":""}"${naerArbejder?" disabled":""}>${navn}</button>`).join("")}
       </div>
-      ${naerUnderlag==="grus"?`<p class="muted pad" style="margin:-6px 0 4px;font-size:13px">Grusveje og skovveje, som motorcykler må køre på ifølge OpenStreetMap. Rigtig offroad (marker, stier) er ikke tilladt i Danmark – følg altid skiltene. Turene lægges i de retninger, hvor der er mest grus. Det tager ca. to minutter at lave de tre grusture.</p>`:""}
+      ${naerUnderlag==="grus"?`<p class="muted pad" style="margin:-6px 0 4px;font-size:13px">Grusveje ifølge OpenStreetMap, også mindre veje med vejnavn uden for skov. Rigtig offroad (marker, stier) er ikke tilladt i Danmark – følg altid skiltene. Turene lægges i de retninger, hvor der er mest grus. Det tager ca. et halvt minut at lave de tre grusture.</p>`:""}
       ${ture.length&&!naerArbejder&&u!==naerUnderlag?`<div class="card muted">Turene herunder er lavet med "${NAER_UNDERLAG.find(([k])=>k===u)[1]}". Tryk "Nye forslag" for at lave dem med "${NAER_UNDERLAG.find(([k])=>k===naerUnderlag)[1]}".</div>`:""}
       ${ture.map(naerKort).join("")}
       ${mangler.map(km=>`<div class="card naer-vent"><div class="row"><span class="rute-mini naer-spin"></span><div class="grow"><b>Ca. ${km} km</b><div class="muted">${esc(naerStatus||"Beregner…")}</div></div></div></div>`).join("")}
