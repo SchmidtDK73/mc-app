@@ -37,7 +37,7 @@
     <div class="btn-row" style="padding-top:0"><button class="btn secondary block" id="importGpxBtn">📂 Importér GPX-fil</button></div>
   `;$("#importGpxBtn").onclick=importerGpx;destroyMap();map=makeMap($("#map"));map.fitBounds([[54.55,8.07],[57.75,12.69]]);if(typeof naerAuto==="function")naerAuto();if(typeof initVinterHer==="function")initVinterHer(false)}async function renderRute(id){await loadGeometry();const r=findRoute(id);if(!r){location.hash="#ruter";return}setHeader(r.egen?r.delt?"Delt rute":r.importeret?"Importeret rute":r.naer?"Rundtur":"Min rute":r.navn,true);const gemt=r.egen&&(DB.mineRuter||[]).some(x=>x.id===r.id);view.innerHTML=`
     <div id="map" class="map small"></div>
-    ${Array.isArray(r.grus)&&r.grus.length?`<div class="grus-forklaring"><span class="streg" style="background:#e8590c"></span>Asfalt <span class="streg grus"></span>Grusvej${r.stats&&r.stats.grus!=null?` (ca. ${r.stats.grus} km)`:""}</div>`:""}
+    ${Array.isArray(r.grus)&&r.grus.length?`<div class="grus-forklaring"><span class="streg" style="background:#e8590c"></span>Asfalt <span class="streg grus"></span>Grusvej${r.stats&&r.stats.grus!=null?` (ca. ${r.stats.grus} km)`:""}${Array.isArray(r.uvis)&&r.uvis.length?` <span class="streg uvis"></span>Markvej – tjek skilte`:""}</div>`:""}
     ${r.egen?`<div class="pad" style="padding-bottom:4px"><b>${esc(r.navn)}</b>${r.importeret?`<div class="muted">Importeret GPX · ligger kun på din telefon</div>`:""}${r.delt&&!gemt?`<div class="muted">Delt med dig. Tryk "Gem rute" for at beholde den.</div>`:""}</div>`:""}
     <button class="optag-stor" id="optagBtn">
       <span class="optag-prik"></span>
